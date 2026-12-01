@@ -1,12 +1,7 @@
-# -*- mode: powershell ; coding: utf-8-dos -*-
+# -*- mode: powershell; coding: utf-8-dos -*-
 
-# https://repo.msys2.org/distrib/x86_64/
-$MSYS2_ARCHIVE_URI="https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20220319.tar.xz"
-# $MSYS2_ARCHIVE_URI="https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20200720.tar.xz"
-# $MSYS2_ARCHIVE_URI="https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20190524.tar.xz"
-# $MSYS2_ARCHIVE_URI="http://jaist.dl.sourceforge.net/project/msys2/Base/x86_64/msys2-base-x86_64-20190524.tar.xz"
-# $MSYS2_ARCHIVE_URI="http://jaist.dl.sourceforge.net/project/msys2/Base/x86_64/msys2-base-x86_64-20180531.tar.xz"
-# $MSYS2_ARCHIVE_URI="http://jaist.dl.sourceforge.net/project/msys2/Base/x86_64/msys2-base-x86_64-20170918.tar.xz"
-$MSYS2_LAUNCH_SHELL="mingw64.exe"
-# $MSYS2_LAUNCH_SHELL="mingw32.exe"
-
+# Legacy configuration is no longer loaded.
+# Configure config/msys2.conf instead:
+# MSYS2_ARCHIVE_URL=https://github.com/msys2/msys2-installer/releases/download/nightly-x86_64/msys2-base-x86_64-latest.sfx.exe
+# MSYS2_ENVIRONMENT=UCRT64
+# WORK_ROOT=.work

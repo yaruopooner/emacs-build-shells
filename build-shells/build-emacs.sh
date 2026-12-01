@@ -1,6 +1,5 @@
-# -*- mode: shell-script ; coding: utf-8-unix -*-
-#! /bin/sh
-
+#!/usr/bin/env bash
+# -*- mode: sh; sh-shell: bash; coding: utf-8-unix -*-
 
 # git config --global http.proxy ${http_proxy}
 # git config --global https.proxy ${https_proxy}
@@ -18,8 +17,10 @@ echo -e "\n---- ${0} : begin ----\n"
 # environment detection 
 if [ "${MSYSTEM}" = "MINGW64" ]; then
     declare -r TARGET_PLATFORM=64
+
 elif [ "${MSYSTEM}" = "MINGW32" ]; then
     declare -r TARGET_PLATFORM=32
+
 elif [ -z "${MSYSTEM}" ]; then
     echo "not detected MinGW."
     echo "please launch from MinGW64/32 shell."
@@ -72,9 +73,11 @@ declare -r GNU_KEYRING_NAME=$( basename "${GNU_KEYRING_URI}" )
 if [ "${BUILD_FROM}" = archive ]; then
     declare -r EMACS_VERSION_NAME=$( echo "${EMACS_ARCHIVE_NAME}" | sed -r "s/(emacs-[0-9]+\.[0-9]+).*/\1/" )
     declare -r EMACS_SOURCE_DIR_NAME="${EMACS_VERSION_NAME}"
+
 elif [ "${BUILD_FROM}" = repository ]; then
     declare -r EMACS_VERSION_NAME=$( [ -n "${EMACS_CHECKOUT_TAG}" ] && echo "${EMACS_CHECKOUT_TAG}" || echo "${EMACS_CHECKOUT_BRANCH}" )
     declare -r EMACS_SOURCE_DIR_NAME="emacs"
+
 else
     echo -e "\n--- initialize : unsupported type ${BUILD_FROM}"
     exit 1
@@ -99,7 +102,7 @@ function download_archive()
     # echo "${EMACS_ARCHIVE_NAME}"
     # echo "${EMACS_ARCHIVE_SIG_NAME}"
     # echo "${GNU_KEYRING_NAME}"
-    
+
     if $( [ -e "${EMACS_ARCHIVE_NAME}" ] && [ -e "${EMACS_ARCHIVE_SIG_NAME}" ] && [ -e "${GNU_KEYRING_NAME}" ] ); then
         local readonly SIGNATURE_INVALID=$( gpg --verify --keyring "./${GNU_KEYRING_NAME}" "${EMACS_ARCHIVE_SIG_NAME}" )
 
@@ -121,7 +124,7 @@ function download_archive()
     echo -e "\n--- download_archive : end ---\n"
 }
 
-    
+
 # download from git repository
 function download_repository()
 {
@@ -159,10 +162,12 @@ function download_repository()
     local START_POINT=""
 
     if [ -n "${EMACS_CHECKOUT_TAG}" ]; then
+
         # tag
         BRANCH_NAME=${EMACS_CHECKOUT_TAG}
         START_POINT="refs/tags/${EMACS_CHECKOUT_TAG}"
     elif [ -n "${EMACS_CHECKOUT_BRANCH}" ]; then
+
         # branch
         BRANCH_NAME=${EMACS_CHECKOUT_BRANCH}
         START_POINT="origin/${EMACS_CHECKOUT_BRANCH}"
@@ -233,6 +238,7 @@ function cleanup()
     if [ -e "Makefile" ]; then
         make clean
         make bootstrap-clean
+
         # make uninstall
     fi
 
@@ -284,7 +290,6 @@ function revert_patch()
 }
 
 
-
 # configure generation and execution
 function execute_configure()
 {
@@ -303,6 +308,7 @@ function execute_configure()
 
     # 64/32bit
     PKG_CONFIG_PATH="/mingw${TARGET_PLATFORM}/lib/pkgconfig" CFLAGS="${ADDITIONAL_CFLAGS}" ./configure --prefix="${EMACS_EXPORT_PATH}" "${ADDITIONAL_CONFIGURE_OPTIONS[@]}"
+
     echo -e "\n--- execute_configure : generated makefile ---\n"
 
     echo -e "\n--- execute_configure : end ---\n"
@@ -325,7 +331,6 @@ declare -r SO_EXPORT_PATH="${EMACS_BINARY_EXPORT_PATH}"
 declare -r SO_IMPORT_PATH="/mingw${TARGET_PLATFORM}/bin"
 
 
-
 function search_executable_files()
 {
     local readonly  SEARCH_PATH="${1}"
@@ -334,9 +339,11 @@ function search_executable_files()
     echo "${TMP_ARRAY[@]}"
 }
 
+
 function search_dependent_files()
 {
     local readonly  SEARCH_PATH="${1}"
+
     eval local readonly  PARENT_FILES=( '${'"${2}"'[@]}' )
     local TMP_ARRAY=()
     local FILE
@@ -378,11 +385,12 @@ function install_shared_objects()
         if [ -e "${SO_PATH}" ]; then
             cp -up "${SO_PATH}" "${SO_EXPORT_PATH}"
             echo "  ${SO}"
+
         # else
         #     echo -e "\n--- install_shared_objects : ${SO_PATH} not found ---\n"
         fi
     done
-    
+
     echo -e "\n--- install_shared_objects : end ---\n"
 }
 
@@ -400,8 +408,6 @@ function archive()
 
     echo -e "\n--- archive : end ---\n"
 }
-
-
 
 
 echo "${EMACS_SOURCE_DIR_NAME}"
@@ -423,4 +429,3 @@ popd
 archive
 
 echo -e "\n---- ${0} : end ----\n"
-

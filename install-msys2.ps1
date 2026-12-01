@@ -1,246 +1,544 @@
-# -*- mode: powershell ; coding: utf-8-dos -*-
+﻿# -*- mode: powershell; coding: utf-8-dos -*-
+
+[CmdletBinding()]
+param(
+    [string]$ConfigFile = 'config/msys2.conf',
+    [string]$WorkRoot,
+    [ValidateSet('PowerShell','Cygwin')][string]$EntryPoint = 'PowerShell',
+    [switch]$ValidateConfig
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+# スクリプト共有変数：参照時はスコープ省略、代入・更新時は明示する。
+$script:sRepo = $null
+$script:sEntryPoint = $EntryPoint
+$script:sLogFile = $null
+$script:sInstall = $null
+$script:sStatusFile = $null
+$script:sRunId = $null
+$script:sBash = $null
+$script:sWorker = $null
+$script:sUnixRepo = $null
+$script:sUnixState = $null
+$script:sWorkerExit = $null
+$script:sConfig = $null
+$script:sLock = $null
+$script:sInstallLock = $null
+$script:sSavedEnvironment = $null
+$script:sOriginalConsoleOutputEncoding = $null
+$script:sConfigFile = $ConfigFile
+$script:sWorkRoot = $WorkRoot
+$script:sUri = $null
+$script:sWork = $null
+$script:sCache = $null
+$script:sValidateConfig = $ValidateConfig
+$script:sDir = $null
+$script:sOld = $null
+$script:sMarker = $null
+$script:sArchive = $null
+$script:sHash = $null
+$script:sPartial = $null
+$script:sStaging = $null
+$script:sProcess = $null
+$script:sExpanded = $null
+$script:sRequired = $null
+$script:sAncestor = $null
+$script:sLinked = $null
+$script:sCygpath = $null
+$script:sName = $null
+$script:sInputs = $null
+$script:sRestarts = $null
+$script:sMessage = $null
+
+$script:sRepo = $PSScriptRoot
 
 
-function updateFileItem( [string]$source, [string]$destination )
+function Resolve-RepoPath( [string]$value )
 {
-    if ( Test-Path -Path $destination -PathType leaf )
+    if ( [string]::IsNullOrWhiteSpace( $value ) )
     {
-        # already exist
-        $src_time = ( Get-ItemProperty -Path $source ).LastWriteTime.Ticks
-        $dest_time = ( Get-ItemProperty -Path $destination ).LastWriteTime.Ticks
+        throw 'Empty path'
+    }
 
-        if ( $src_time -gt $dest_time )
+    if ( ![IO.Path]::IsPathRooted( $value ) )
+    {
+        $value = Join-Path $sRepo $value
+    }
+
+    return [IO.Path]::GetFullPath( $value )
+}
+
+
+function Read-Config( [string]$path )
+{
+    $values = @{
+        WORK_ROOT='.work'
+        MSYS2_ARCHIVE_URL='https://github.com/msys2/msys2-installer/releases/download/nightly-x86_64/msys2-base-x86_64-latest.sfx.exe'
+        MSYS2_ARCHIVE_FILE='msys2-base-x86_64-latest.sfx.exe'
+        MSYS2_ARCHIVE_SHA256=''
+        MSYS2_ENVIRONMENT='UCRT64'
+        MSYS2_UPDATE_MAX_RESTARTS='4'
+    }
+    $allowed = @($values.Keys) + @('MSYS2_INSTALL_DIR','DOWNLOAD_CACHE_DIR')
+    $seen = @{}
+
+    foreach ( $line in [IO.File]::ReadAllLines( $path ) )
+    {
+        if ( $line -match '^\s*(#|$)' )
         {
-            # overwrite copy
-            Copy-Item -Path $source -Destination $destination -Force
-            Write-Host " Overwrite File : " $source
+            continue
+        }
+        if ( $line -notmatch '^\s*([A-Z0-9_]+)=(.*)$' )
+        {
+            throw 'Invalid KEY=VALUE configuration line'
+        }
+
+        $key = $Matches[1]; $value = $Matches[2].Trim()
+
+        if ( $allowed -cnotcontains $key )
+        {
+            throw "Unknown config key: $key"
+        }
+        if ( $seen.ContainsKey( $key ) )
+        {
+            throw "Duplicate config key: $key"
+        }
+
+        $seen[$key] = $true; $values[$key] = $value
+    }
+
+    return $values
+}
+
+
+function Log( [string]$message )
+{
+    $line = '{0} [{1}] {2}' -f [DateTime]::Now.ToString( 'o' ), $sEntryPoint, $message
+
+    Write-Host $line
+    if ( $sLogFile )
+    {
+        [IO.File]::AppendAllText( $sLogFile, $line + "`n", [Text.UTF8Encoding]::new( $false ) )
+    }
+}
+
+
+function Assert-Idle
+{
+    $processes = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+        $_.ExecutablePath -and $_.ExecutablePath.StartsWith( $sInstall + '\', [StringComparison]::OrdinalIgnoreCase )
+    })
+
+    if ( $processes.Count )
+    {
+        throw 'Other processes use this MSYS2 installation. Close them and retry.'
+    }
+}
+
+
+function Read-State
+{
+    if ( !(Test-Path -LiteralPath $sStatusFile) )
+    {
+        throw 'Worker did not write its state'
+    }
+
+    $lines = [IO.File]::ReadAllLines( $sStatusFile )
+
+    if ( $lines.Count -ne 2 -or $lines[0] -ne $sRunId )
+    {
+        throw 'Stale or invalid worker state'
+    }
+
+    return $lines[1]
+}
+
+
+function Run-Worker( [string]$stage )
+{
+    Assert-Idle
+    Remove-Item -LiteralPath $sStatusFile -Force -ErrorAction SilentlyContinue
+
+    # Direct native invocation avoids command-string evaluation and detached terminals.
+    $previous_preference = $ErrorActionPreference
+    $previous_output_encoding = [Console]::OutputEncoding
+    $ErrorActionPreference = 'Continue' # Windows PowerShell wraps native stderr in ErrorRecord.
+
+    try
+    {
+        # Native stdout/stderr from MSYS2 use UTF-8, regardless of the Windows code page.
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new( $false )
+
+        Log "Stage: $stage"
+        & $sBash --login $sWorker $stage $sUnixRepo $sUnixState $sRunId 2>&1 | ForEach-Object {
+            # Do not persist raw URLs (including possible proxy credentials).
+            $safe = ([string]$_) -replace '(?i)https?://\S+', '[URL]'
+
+            Log $safe
+        }
+        $script:sWorkerExit = $LASTEXITCODE
+    }
+    finally
+    {
+        [Console]::OutputEncoding = $previous_output_encoding
+        $ErrorActionPreference = $previous_preference
+    }
+
+    # pacman's taskkill may outlive the parent Bash for a short time.
+    $deadline = [DateTime]::UtcNow.AddSeconds( 10 )
+
+    do
+    {
+        try
+        {
+            Assert-Idle; break
+        }
+        catch
+        {
+            if ( [DateTime]::UtcNow -ge $deadline )
+            {
+                throw
+            }
+
+            Start-Sleep -Milliseconds 200
+        }
+    } while ( $true )
+
+    Log "Stage result: $stage exit=$sWorkerExit"
+}
+
+
+function Invoke-Updates
+{
+    $restarts = 0; $passes = 0
+
+    while ( $true )
+    {
+        if ( ++$passes -gt 12 )
+        {
+            throw 'Update did not converge after 12 passes'
+        }
+
+        $pacman_log = Join-Path $sInstall 'var/log/pacman.log'
+        $before = if ( Test-Path -LiteralPath $pacman_log )
+        {
+            @([IO.File]::ReadAllLines( $pacman_log )).Count
         }
         else
         {
-            # skip
-            Write-Host " Skip File : " $source
+            0
         }
-        }
-    else
-    {
-        # copy
-        Copy-Item -Path $source -Destination $destination
-        Write-Host " Copy File : " $source
-    }
-}
 
+        Run-Worker update
+        $state = Read-State
 
-function updateItem( [string]$source, [string]$destination )
-{
-    if ( Test-Path -Path $source -PathType container )
-    {
-        # directory
-        Write-Host "Update Directory Item : ${source} ==> ${destination}"
-
-        if ( !( Test-Path -Path $destination -PathType container ) )
+        if ( $state -eq 'update-running' )
         {
-            New-Item -Name $destination -Type directory
-        }
+            $tail = @([IO.File]::ReadAllLines( $pacman_log ) | Select-Object -Skip $before)
+            $text = $tail -join "`n"
 
-        Get-ChildItem $source -Recurse | % {
-            $dest_file_apath = Join-Path $destination $_.Name
-
-            updateItem -source $_.FullName -destination $dest_file_apath
-        }
-    }
-    else
-    {
-        # file
-        Write-Host "Update File Item : ${source} ==> ${destination}"
-
-        updateFileItem -source $source -destination $destination
-    }
-}
-
-
-function DownloadFromURI( [string]$TaskName, [string]$Uri, [switch]$Expand, [switch]$CreateExpandDirectory, [switch]$Install, [object]$CallbackBeforeExpand = $null )
-{
-    if ( $Uri.Length -eq 0 )
-    {
-        Write-Host "invalid URI=$Uri"
-
-        return
-    }
-
-    # directory check
-    # $download_directory = "./tools-latest-version/"
-
-    # if ( !( Test-Path $download_directory ) )
-    # {
-    #     New-Item -Name $download_directory -Type directory
-    # }
-
-    # pushd $download_directory
-
-    # download
-    $downloaded_file = [System.IO.Path]::GetFileName( $Uri )
-
-    if ( !( Test-Path $downloaded_file ) )
-    {
-        Write-Host "#downloading : ${uri}"
-        # Invoke-WebRequest -Uri $Uri -OutFile $downloaded_file
-        Start-BitsTransfer -Source $Uri -Destination $downloaded_file
-    }
-    else
-    {
-        Write-Host "#already exist : ${uri}"
-    }
-
-
-    # check same archive file decompress
-    $history_log_file = "./${TaskName}.expanded-archive"
-
-    if ( Test-Path -Path $history_log_file -PathType leaf )
-    {
-        $expanded_file = Get-Content $history_log_file
-
-        if ( $expanded_file -eq $downloaded_file )
-        {
-            # cancel expand
-            $Expand = $false
-            Write-Host "#already expanded : ${downloaded_file}"
-        }
-    }
-
-    # archive expand
-    if ( $Expand )
-    {
-        if ( $CallbackBeforeExpand -ne $null )
-        {
-            Write-Host "#execute callback before expand"
-            . $CallbackBeforeExpand
-        }
-
-        $is_expanded = $false
-
-        # zip
-        $extension = [System.IO.Path]::GetExtension( $downloaded_file )
-
-        if ( $extension -eq ".zip" )
-        {
-            $expand_path = [System.IO.Path]::GetFileNameWithoutExtension( $downloaded_file )
-
-            if ( !( Test-Path -Path $expand_path -PathType container ) )
+            # Only a committed core transaction qualifies as expected shell termination.
+            if ( $text -notmatch '\[PACMAN\] starting core system upgrade' -or
+                $text -notmatch '\[ALPM\] transaction completed' -or
+                $text -notmatch '\[ALPM\] upgraded (bash|filesystem|mintty|msys2-runtime[^ ]*|pacman|pacman-mirrors) ' )
             {
-                Write-Host "#expanding : ${downloaded_file}"
-                Expand-Archive -Path $downloaded_file -DestinationPath "./" -Force
-                $is_expanded = $true
+                throw 'Unexpected update termination; inspect logs'
             }
-        }
-
-        # 7zip
-        $regex = [regex]".+(?<tar>`.tar)(?<compress_type>`.[^.]+)$"
-        $regex_result = $regex.Matches( $downloaded_file )
-
-        if ( $regex_result.Count -ne 0 )
-        {
-            # $archiver = "./7za.exe"
-            $archiver = "7za.exe"
-
-            $regex_result | % {
-                $is_tar = $_.Groups[ "tar" ].Success
-                $extension_index = $_.Groups[ "tar" ].Index
-            }
-            $regex_result | % {
-                $compress_type = $_.Groups[ "compress_type" ].Value
-            }
-            $expand_path = $downloaded_file.Substring( 0, $extension_index )
-
-            if ( ( Test-Path $archiver ) -and $is_tar )
+            if ( ++$restarts -gt [int]$sConfig.MSYS2_UPDATE_MAX_RESTARTS )
             {
-                if ( !$CreateExpandDirectory -Or !( Test-Path -Path $expand_path -PathType any ) )
-                {
-                    Write-Host "#expanding : ${downloaded_file}"
-                    # & $archiver x $downloaded_file -so | $archiver x -si -ttar -o$expand_path
-                    # ↓この渡し方じゃないと実行できない
-                    # & cmd.exe /c "$archiver x $downloaded_file -so | $archiver x -si -ttar -o$expand_path"
-                    $arguments = "$archiver x $downloaded_file -so | $archiver x -si -ttar"
-                    if ( $CreateExpandDirectory )
-                    {
-                        $arguments = $arguments + "-o$expand_path"
-                    }
-                    & cmd.exe /c $arguments
+                throw 'Core update restart limit exceeded'
+            }
 
-                    $is_expanded = $true
-                }
+            Log "Core update completed; restarting ($restarts)"
+            continue
+        }
+
+        if ( $sWorkerExit -ne 0 -or $state -ne 'update-returned' )
+        {
+            throw 'Full update failed'
+        }
+
+        Run-Worker verify-update
+        if ( $sWorkerExit -ne 0 )
+        {
+            throw 'Update verification failed'
+        }
+
+        if ( (Read-State) -eq 'full-update-completed' )
+        {
+            break
+        }
+    }
+
+    return $restarts
+}
+
+
+$script:sLogFile = $null
+$script:sLock = $null
+$script:sInstallLock = $null
+$script:sSavedEnvironment = @{}
+$script:sOriginalConsoleOutputEncoding = [Console]::OutputEncoding
+
+try
+{
+    # Set this before the first console write and before native path conversion too.
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new( $false )
+    $script:sConfig = Read-Config (Resolve-RepoPath $sConfigFile)
+
+    if ( $PSBoundParameters.ContainsKey( 'WorkRoot' ) )
+    {
+        $script:sConfig.WORK_ROOT = $sWorkRoot
+    }
+    if ( $sConfig.MSYS2_ENVIRONMENT -cne 'UCRT64' )
+    {
+        throw 'Only UCRT64 is supported'
+    }
+    if ( $sConfig.MSYS2_UPDATE_MAX_RESTARTS -notmatch '^[0-9]+$' -or [long]$sConfig.MSYS2_UPDATE_MAX_RESTARTS -gt 100 )
+    {
+        throw 'Restart limit must be 0..100'
+    }
+    if ( $sConfig.MSYS2_ARCHIVE_SHA256 -and $sConfig.MSYS2_ARCHIVE_SHA256 -notmatch '^[a-fA-F0-9]{64}$' )
+    {
+        throw 'Invalid SHA-256'
+    }
+    $script:sUri = [Uri]$sConfig.MSYS2_ARCHIVE_URL
+
+    if ( !$sUri.IsAbsoluteUri -or $sUri.Scheme -ne 'https' -or $sUri.UserInfo -or $sUri.Query -or $sUri.Fragment )
+    {
+        throw 'Archive URL must be HTTPS without credentials, query or fragment'
+    }
+    if ( $sConfig.MSYS2_ARCHIVE_FILE -notmatch '^[a-zA-Z0-9][a-zA-Z0-9._-]*\.sfx\.exe$' )
+    {
+        throw 'Archive filename must be a simple .sfx.exe filename'
+    }
+    $script:sWork = Resolve-RepoPath $sConfig.WORK_ROOT
+    $script:sInstall = if ( $sConfig.ContainsKey( 'MSYS2_INSTALL_DIR' ) )
+    {
+        Resolve-RepoPath $sConfig.MSYS2_INSTALL_DIR
+    }
+    else
+    {
+        Join-Path $sWork 'msys64'
+    }
+    $script:sCache = if ( $sConfig.ContainsKey( 'DOWNLOAD_CACHE_DIR' ) )
+    {
+        Resolve-RepoPath $sConfig.DOWNLOAD_CACHE_DIR
+    }
+    else
+    {
+        Join-Path $sWork 'downloads'
+    }
+
+    if ( $sWork -eq [IO.Path]::GetPathRoot( $sWork ) -or $sWork -eq $sRepo )
+    {
+        throw 'Work root must be a dedicated directory'
+    }
+    if ( $sInstall -eq $sWork -or $sInstall -eq $sRepo -or $sCache -eq $sInstall -or $sWork.StartsWith( $sInstall + '\', [StringComparison]::OrdinalIgnoreCase ) -or $sCache.StartsWith( $sInstall + '\', [StringComparison]::OrdinalIgnoreCase ) )
+    {
+        throw 'Overlapping installation/work/cache paths'
+    }
+    if ( $sValidateConfig )
+    {
+        [pscustomobject]@{
+            WorkRoot=$sWork
+            InstallDir=$sInstall
+            CacheDir=$sCache
+            Environment=$sConfig.MSYS2_ENVIRONMENT
+            MaxRestarts=[int]$sConfig.MSYS2_UPDATE_MAX_RESTARTS
+        } | ConvertTo-Json -Compress
+        exit 0
+    }
+    if ( ![Environment]::Is64BitOperatingSystem -or [Environment]::OSVersion.Version.Major -lt 10 )
+    {
+        throw '64-bit Windows 10 or newer required'
+    }
+    foreach ( $script:sDir in @($sWork,$sCache,(Join-Path $sWork 'state'),(Join-Path $sWork 'logs'),(Join-Path $sWork 'tmp')) )
+    {
+        [IO.Directory]::CreateDirectory( $sDir ) | Out-Null
+    }
+    $script:sLock = [IO.File]::Open( (Join-Path $sWork 'state/bootstrap.lock'), 'OpenOrCreate', 'ReadWrite', 'None' )
+    $script:sRunId = [Guid]::NewGuid().ToString( 'N' )
+    $script:sLogFile = Join-Path $sWork "logs/$sRunId.log"
+    $script:sStatusFile = Join-Path $sWork "state/$sRunId.status"
+
+    Log "Start run=$sRunId work=$sWork install=$sInstall environment=UCRT64"
+    Log "Archive URL=$($sUri.AbsoluteUri) file=$($sConfig.MSYS2_ARCHIVE_FILE)"
+    foreach ( $script:sOld in @('install-msys2.ps1.options','install-msys2.sh.options','build-shells/setup-msys2.options','build-shells/start.options') )
+    {
+        if ( Test-Path -LiteralPath (Join-Path $sRepo $sOld) )
+        {
+            Log "Legacy config ignored: $sOld; migrate to config/"
+        }
+    }
+    # Lock the destination before it exists, including across different work roots.
+    [IO.Directory]::CreateDirectory( (Split-Path $sInstall -Parent) ) | Out-Null
+    $script:sInstallLock = [IO.File]::Open( ($sInstall + '.bootstrap.lock'), 'OpenOrCreate', 'ReadWrite', 'None' )
+    $script:sMarker = Join-Path $sInstall '.emacs-build-shells-managed'
+
+    if ( Test-Path -LiteralPath $sInstall )
+    {
+        if ( !(Test-Path -LiteralPath $sMarker) -or [IO.File]::ReadAllText( $sMarker ).Trim() -ne 'msys2-bootstrap-v1' )
+        {
+            throw 'Existing install directory is unmanaged; choose an empty destination'
+        }
+    }
+    else
+    {
+        $script:sArchive = Join-Path $sCache $sConfig.MSYS2_ARCHIVE_FILE
+        $script:sHash = $sConfig.MSYS2_ARCHIVE_SHA256
+
+        if ( !$sHash -or !(Test-Path -LiteralPath $sArchive) )
+        {
+            $script:sPartial = Join-Path $sCache "$sRunId.part"
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+            Invoke-WebRequest -UseBasicParsing -Uri $sUri -OutFile $sPartial
+            if ( $sHash -and (Get-FileHash -LiteralPath $sPartial -Algorithm SHA256).Hash -ne $sHash )
+            {
+                throw 'SHA-256 mismatch'
+            }
+            Move-Item -LiteralPath $sPartial -Destination $sArchive -Force
+        }
+        if ( $sHash )
+        {
+            if ( (Get-FileHash -LiteralPath $sArchive -Algorithm SHA256).Hash -ne $sHash )
+            {
+                throw 'SHA-256 mismatch'
             }
         }
-
-
-        if ( $is_expanded )
+        else
         {
-            # log
-            echo $downloaded_file | Out-File -Encoding ASCII $history_log_file
+            Log 'WARNING: SHA-256 not specified; archive integrity is not pinned'
+        }
+        $script:sStaging = Join-Path $sWork "tmp/$sRunId"
+
+        [IO.Directory]::CreateDirectory( $sStaging ) | Out-Null
+        Log "Extracting to $sStaging"
+        $script:sProcess = Start-Process -FilePath $sArchive -ArgumentList @('-y',('-o"{0}"' -f $sStaging)) -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $sStaging 'extract.stdout') -RedirectStandardError (Join-Path $sStaging 'extract.stderr')
+
+        if ( $sProcess.ExitCode -ne 0 )
+        {
+            throw "SFX failed: $($sProcess.ExitCode)"
+        }
+        $script:sExpanded = Join-Path $sStaging 'msys64'
+
+        foreach ( $script:sRequired in @('usr/bin/bash.exe','usr/bin/pacman.exe','usr/bin/cygpath.exe','etc/profile') )
+        {
+            if ( !(Test-Path -LiteralPath (Join-Path $sExpanded $sRequired)) )
+            {
+                throw "Invalid extracted archive: $sRequired"
+            }
+        }
+        [IO.File]::WriteAllText( (Join-Path $sExpanded '.emacs-build-shells-managed'), 'msys2-bootstrap-v1' )
+        [IO.Directory]::CreateDirectory( (Split-Path $sInstall -Parent) ) | Out-Null
+        Move-Item -LiteralPath $sExpanded -Destination $sInstall
+        # Only delete this run's verified staging folder, never an installation.
+        if ( (Split-Path $sStaging -Parent) -ne (Join-Path $sWork 'tmp') )
+        {
+            throw 'Invalid staging cleanup path'
+        }
+        $script:sAncestor = Get-Item -LiteralPath $sStaging
+        $script:sLinked = $false
+
+        while ( $sAncestor )
+        {
+            if ( $sAncestor.Attributes -band [IO.FileAttributes]::ReparsePoint )
+            {
+                $script:sLinked = $true;
+                break
+            }
+            $script:sAncestor = $sAncestor.Parent
+        }
+        if ( $sLinked )
+        {
+            Log 'Retaining staging directory: ancestor is a reparse point'
+        }
+        else
+        {
+            Remove-Item -LiteralPath $sStaging -Recurse -Force
         }
     }
+    $script:sBash = Join-Path $sInstall 'usr/bin/bash.exe'
+    $script:sCygpath = Join-Path $sInstall 'usr/bin/cygpath.exe'
 
-    # installer execute 
-    if ( $Install )
+    if ( !(Test-Path -LiteralPath $sBash) -or !(Test-Path -LiteralPath $sCygpath) )
     {
-        Start-Process -FilePath $downloaded_file
+        throw 'Managed environment is incomplete'
     }
-    
-    # popd
-}
-
-
-function CheckAndRemoveOldMsys2()
-{
-    if ( Test-Path -Path "./msys64" -PathType container )
+    foreach ( $script:sName in @('MSYSTEM','MSYS2_PATH_TYPE','CHERE_INVOKING','HOME','BASH_ENV','ENV','SHELLOPTS','BASHOPTS','CDPATH') )
     {
-        Write-Host "#remove old directory : ./msys64"
-        # Remove-Item -Path "./msys64" -Recurse -Force
-        & cmd.exe /c "rmdir /S /Q .\msys64"
+        $script:sSavedEnvironment[$script:sName] = [Environment]::GetEnvironmentVariable( $sName,'Process' )
+
+        [Environment]::SetEnvironmentVariable( $sName,$null,'Process' )
     }
-}
+    $env:MSYSTEM='UCRT64'; $env:MSYS2_PATH_TYPE='strict'; $env:CHERE_INVOKING='1'
+    # Freeze inputs for this run: Bash can otherwise read a changed file mid-update.
+    $script:sInputs = Join-Path $sWork "state/$sRunId-input"
 
-
-function SetupEnvironment()
-{
-    $uri_7zip = "http://www.7-zip.org/a/7za920.zip"
-    $uri_msys2 = $MSYS2_ARCHIVE_URI
-
-    DownloadFromURI -TaskName "7zip" -Uri $uri_7zip -Expand
-    DownloadFromURI -TaskName "msys2" -Uri $uri_msys2 -Expand -CallbackBeforeExpand CheckAndRemoveOldMsys2
-
-    if ( Test-Path -Path "./msys64" -PathType container )
+    foreach ( $script:sDir in @('build-shells','config') )
     {
-        $tmp_dir = "msys64/tmp"
-        updateItem -source "build-shells" -destination "${tmp_dir}/build-shells"
+        [IO.Directory]::CreateDirectory( (Join-Path $sInputs $sDir) ) | Out-Null
+    }
+    Copy-Item -LiteralPath (Join-Path $sRepo 'build-shells/setup-msys2.sh') -Destination (Join-Path $sInputs 'build-shells/setup-msys2.sh')
+    Copy-Item -LiteralPath (Join-Path $sRepo 'config/msys2-packages.conf') -Destination (Join-Path $sInputs 'config/msys2-packages.conf')
+    $script:sUnixRepo = & $sCygpath -u $sInputs
 
-        Write-Host $HOME
+    if ( $LASTEXITCODE )
+    {
+        throw 'Repository path conversion failed'
+    }
+    $script:sUnixState = & $sCygpath -u $sStatusFile
 
-        pushd msys64
+    if ( $LASTEXITCODE )
+    {
+        throw 'State path conversion failed'
+    }
+    $script:sWorker = "$sUnixRepo/build-shells/setup-msys2.sh"
 
-        $cmd = "./${MSYS2_LAUNCH_SHELL}"
-        & $cmd
-        popd
+    Run-Worker initialize
+    if ( $sWorkerExit -ne 0 -or (Read-State) -ne 'initialized' )
+    {
+        throw 'Initialization failed'
+    }
+    $script:sRestarts = Invoke-Updates
+
+    Run-Worker packages
+    if ( $sWorkerExit -ne 0 -or (Read-State) -ne 'packages-installed' )
+    {
+        throw 'Package installation failed'
+    }
+    Run-Worker validate
+    if ( $sWorkerExit -ne 0 -or (Read-State) -ne 'validated' )
+    {
+        throw 'Environment validation failed'
+    }
+    Log "SUCCESS: UCRT64 ready; core restarts=$sRestarts. No Emacs sources acquired or build executed."
+}
+catch
+{
+    # Avoid emitting exception text that can contain network/proxy credentials.
+    $script:sMessage = ($_.Exception.Message -replace '(?i)https?://\S+', '[URL]')
+
+    Log "FAILED: $sMessage"
+    exit 1
+}
+finally
+{
+    [Console]::OutputEncoding = $sOriginalConsoleOutputEncoding
+
+    foreach ( $script:sName in $sSavedEnvironment.Keys )
+    {
+        [Environment]::SetEnvironmentVariable( $sName,$sSavedEnvironment[$sName],'Process' )
+    }
+    if ( $sLock )
+    {
+        $sLock.Dispose()
+    }
+    if ( $sInstallLock )
+    {
+        $sInstallLock.Dispose()
     }
 }
-
-
-
-# preset vars
-$MSYS2_ARCHIVE_URI="http://jaist.dl.sourceforge.net/project/msys2/Base/x86_64/msys2-base-x86_64-20170918.tar.xz"
-$MSYS2_LAUNCH_SHELL="mingw64.exe"
-
-# overwrite vars load
-$INSTALL_MSYS2_OPTIONS_FILE="install-msys2.ps1.options"
-$INSTALL_MSYS2_OPTIONS_SRC_FILE="${INSTALL_MSYS2_OPTIONS_FILE}.sample"
-
-updateItem -source "./${INSTALL_MSYS2_OPTIONS_SRC_FILE}" -destination "./${INSTALL_MSYS2_OPTIONS_FILE}"
-if ( Test-Path -Path "./${INSTALL_MSYS2_OPTIONS_FILE}" -PathType leaf )
-{
-    Get-Content "./${INSTALL_MSYS2_OPTIONS_FILE}" -Raw | Invoke-Expression
-}
-
-
-setupEnvironment
-
-[Console]::ReadKey()
-

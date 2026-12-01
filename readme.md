@@ -1,37 +1,60 @@
 
 # Table of Contents
 
-1.  [What's New?](#org94fbf4c)
-    1.  [2022-04-10 was released](#orge657986)
-    2.  [2021-04-30 was released](#orgffcfdcc)
-    3.  [2020-08-26 was released](#org6a44f24)
-    4.  [2019-09-18 was released](#org151fce4)
-    5.  [2019-05-02 was released](#orge99870e)
-    6.  [2018-06-01 was released](#org8e2ecc5)
-    7.  [2017-01-07 was released](#org4b7a933)
-    8.  [2016-10-23 was released](#org823312f)
-2.  [できること](#org9c3eb3d)
-3.  [ビルドされるEmacsバイナリ](#orgde8e4a4)
-4.  [動作環境](#orgab66eee)
-5.  [準備](#org02b3e5b)
-6.  [Step-1](#orgc24eb2b)
-    1.  [オプション](#orgdd5e10b)
-    2.  [Cygwin またはその他のbashシェルからのインストール](#orgd86088d)
-    3.  [PowerShell からインストール](#orgf3367fb)
-    4.  [自前でダウンロード＆インストール](#org5c236ce)
-7.  [Step-2](#orge0200e0)
-    1.  [オプション](#org01aa87f)
-    2.  [実行](#org9b2b5b8)
-8.  [参考文献](#org803ff75)
+1.  [What's New?](#org645e22c)
+    1.  [2026-11-19（開発中・未リリース）](#orga7cc26f)
+    2.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#org77e32b3)
+    3.  [2022-04-10 was released](#org907c3af)
+    4.  [2021-04-30 was released](#org5164d03)
+    5.  [2020-08-26 was released](#org8c02c86)
+    6.  [2019-09-18 was released](#org5ece870)
+    7.  [2019-05-02 was released](#org5b05fb0)
+    8.  [2018-06-01 was released](#org0f222f5)
+    9.  [2017-01-07 was released](#orgdd94f33)
+    10. [2016-10-23 was released](#orge0fec5b)
+2.  [emacs-build-shells — MSYS2 bootstrap](#orga5ff56f)
+    1.  [実行](#orga32ca60)
+    2.  [設定と作業フォルダ](#org1f2a20b)
+    3.  [更新と導入](#org39c3a3e)
+    4.  [旧設定からの移行](#org10c75a9)
+    5.  [検証](#org39f9c4a)
 
 
 
-<a id="org94fbf4c"></a>
+<a id="org645e22c"></a>
 
 # What's New?
 
 
-<a id="orge657986"></a>
+<a id="orga7cc26f"></a>
+
+## 2026-11-19（開発中・未リリース）
+
+-   Bash入口からPowerShellへの委譲を廃止し、Bashで取得・展開・再起動まで制御する構成へ変更
+-   設定解析・ログ・状態管理を共通処理へ、Windows固有処理をCygwin専用アダプターへ分離。Ubuntu等のネイティブ環境構築は今後の対応範囲とする
+-   必須のUCRT64用pkgconfを明示し、toolchainグループの構成変更によるpkg-configの導入漏れを修正
+-   PowerShellでのUTF-8読取り・ログ保存とBashのUTF-8ロケール設定を整え、日本語の文字化けを修正
+-   Windows標準curlの誤選択と、wgetで取得したSFXの実行権限不足を修正
+-   新規構築、日本語ロケールでの再実行、実際のコア更新・Shell終了・再起動を実機確認し、静的検査と回帰テストを追加
+-   関数間・処理ブロック間の空行とPowerShellの条件分岐・foreachの整形を統一し、AGENTS.mdにルールを記載
+-   READMEの過去の修正履歴を復元し、現在の手順と併せて保持
+
+
+<a id="org77e32b3"></a>
+
+## 2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修
+
+-   Windows x64の既定開発環境をUCRT64へ移行し、MSYS2公式の自己展開型SFXを使う取得・展開処理へ変更
+-   MSYS2取得設定をconfig/msys2.conf、パッケージ一覧をconfig/msys2-packages.confへ分離。旧options設定からの移行手順を記載
+-   作業ルートの既定値を.work/とし、取得物・環境・状態・ログ・一時ファイルを分離。設定・引数による作業場所の変更に対応
+-   任意のSHA-256照合、管理外ディレクトリの保護、排他制御、失敗時の停止・ログ、再実行時の安全性を整備
+-   完全システム更新と、外側のプロセスによるコア更新後の再起動制御を追加。状態とpacmanのトランザクション記録で更新結果を確認
+-   更新・パッケージ導入・UCRT64検証をMSYS2内の共通Bash処理へ集約し、ビルド依存パッケージとGCCの実体・ターゲットを検証
+-   ShellスクリプトをBash専用へ統一し、実行ごとの入力固定、静的検査・オフラインテスト・Windows実機検証を整備
+-   環境構築とEmacsビルドを分離。今回の標準経路は環境検証で停止し、Emacsソース・IMEパッチの取得、ビルド、成果物作成には進まない
+
+
+<a id="org907c3af"></a>
 
 ## 2022-04-10 was released
 
@@ -39,7 +62,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orgffcfdcc"></a>
+<a id="org5164d03"></a>
 
 ## 2021-04-30 was released
 
@@ -47,7 +70,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org6a44f24"></a>
+<a id="org8c02c86"></a>
 
 ## 2020-08-26 was released
 
@@ -57,7 +80,7 @@
 -   その他必要な微修正
 
 
-<a id="org151fce4"></a>
+<a id="org5ece870"></a>
 
 ## 2019-09-18 was released
 
@@ -65,7 +88,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orge99870e"></a>
+<a id="org5b05fb0"></a>
 
 ## 2019-05-02 was released
 
@@ -74,7 +97,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org8e2ecc5"></a>
+<a id="org0f222f5"></a>
 
 ## 2018-06-01 was released
 
@@ -83,7 +106,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org4b7a933"></a>
+<a id="orgdd94f33"></a>
 
 ## 2017-01-07 was released
 
@@ -91,192 +114,176 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org823312f"></a>
+<a id="orge0fec5b"></a>
 
 ## 2016-10-23 was released
 
 -   初回リリース
 
 
-<a id="org9c3eb3d"></a>
+<a id="orga5ff56f"></a>
 
-# できること
+# emacs-build-shells — MSYS2 bootstrap
 
-以下を一括して行います  
-
--   Step-1  
-    -   MSYS2ダウンロード
-    -   MSYS2アーカイブ展開
-    -   MSYS2インストール
--   Step-2  
-    -   MSYS2パッケージアップデート
-    -   Emacsソース取得  
-        -   Emacsアーカイブ(default)  
-            -   Emacsアーカイブ：ダウンロード
-            -   Emacsアーカイブ：展開
-        -   Emacsレポジトリ  
-            -   Emacsレポジトリ：クローン
-            -   Emacsレポジトリ：チェックアウト
-    -   IMEパッチダウンロード
-    -   Emacsパッチ適用
-    -   Emacsビルド
-    -   Emacs依存DLL解析
-    -   Emacsポータブル出力
+Windows 10/11 x64 用の UCRT64 開発環境を構築します。このフェーズでは Emacs ソース・IME パッチの取得、configure、ビルド、インストール、DLL 収集、アーカイブ作成は行いません。  
 
 
-<a id="orgde8e4a4"></a>
-
-# ビルドされるEmacsバイナリ
-
-デフォルトはMinGW64 が起動し x86\_64 で生成される  
-MinGW32 で起動すると x86 で生成される  
-
-
-<a id="orgab66eee"></a>
-
-# 動作環境
-
-↓でテスト  
-Windows 10/7 x86\_64  
-Cygwin x86\_64 2.1.0(0.287/5/3) 2015-07-14 21:28  
-
-
-<a id="org02b3e5b"></a>
-
-# 準備
-
-    $ git clone https://github.com/yaruopooner/emacs-build-shells.git
-
-またはzipをダウンロードして展開  
-
-
-<a id="orgc24eb2b"></a>
-
-# Step-1
-
-MSYS2導入  
-すでに導入済みの場合は `Step-2` へ  
-ただしパッケージが更新されるので自分のMSYS2環境が更新される可能性がある  
-これを避けたい場合は `Step-1` から行う  
-
-以下の手順を行うと自動でMSYS2をダウンロード・展開・起動される  
-Cygwin か PowerShell どちらからでもインストール可能  
-MSYS2はポータブル版を使用しているので環境を汚さない  
-
-デフォルトでは MinGW64 が起動する  
-MinGW32 を起動させるには下記のオプションで設定可能  
-
-
-<a id="orgdd5e10b"></a>
-
-## オプション
-
-`install-msys2.XXX.options` の記述を編集することにより  
-ダウンロードするアーカイブ、起動する MinGW64/32 の設定が可能。  
-`install-msys2.XXX.options` が存在しない場合デフォルト値が使用される  
-
-
-<a id="orgd86088d"></a>
-
-## Cygwin またはその他のbashシェルからのインストール
-
-    $ cd emacs-build-shells
-    $ ./install-msys2.sh
-
-
-<a id="orgf3367fb"></a>
-
-## PowerShell からインストール
-
-実行には `PowerShell 5` の環境が必要。(Windows10は最初から5だった気が)  
-5未満の場合は以下からダウンロードしてインストール  
-`PowerShell 5.0(Windows Management Framework 5.0)`  
-<https://www.microsoft.com/en-us/download/details.aspx?id=50395>  
-
-    cd emacs-build-shells
-    install-msys2.ps1
-
-または  
-エクスプローラーから `install-msys2.ps1` を実行する  
-
-
-<a id="org5c236ce"></a>
-
-## 自前でダウンロード＆インストール
-
-<http://jaist.dl.sourceforge.net/project/msys2/Base/x86_64/>  
-から自前でダウンロードして展開  
-`build-shells`  
-を  
-`/msys64/tmp/`  
-へコピーして完了  
-
-
-<a id="orge0200e0"></a>
-
-# Step-2
-
-MSYS2パッケージアップデートとEmacsビルド  
-
-以下の手順を行うと  
-MSYS2アップデートとEmacsアーカイブ/IMEパッチのダウンロード・展開・パッチ適用・ビルドを行う  
-`emacs/bin/*.exe` の実行に必要なDLLの依存解析を行い、必要なDLLがコピーされる  
-
-設定変更を行うことによりEmacsアーカイブの代わりにEmacsレポジトリのクローン・チェックアウトに切り替え可能  
-※Emacsのレポジトリは大容量のためclone完了までかなりの時間がかかる  
-
-
-<a id="org01aa87f"></a>
-
-## オプション
-
-`setup-msys2.options` の記述を編集することにより  
-インストールするパッケージの追加設定が可能  
-
-`build-emacs.options` の記述を編集することにより  
-ダウンロードするアーカイブ、レポジトリ、ブランチ名、パッチ、CFLAGS、configure、DLLなどの追加設定が可能  
-
-`setup-msys2.options` `build-emacs.options` が存在しない場合デフォルト値が使用される  
-
-プロキシ経由している場合は `start.sh` 実行前にシェル上で↓を行ってから実行  
-
-    $ export http_proxy="url:port"
-    $ export https_proxy="url:port"
-
-※ `start.options` に記述でもOK  
-
-
-<a id="org9b2b5b8"></a>
+<a id="orga32ca60"></a>
 
 ## 実行
 
-`install-msys2` で起動された MinGW64/32 上で作業ディレクトリへ移動し `start.sh` を実行  
+Windows PowerShell 5.1 から実行します。Git、Cygwin、展開ツールの事前導入は不要です。リポジトリのファイル一式はあらかじめ配置してください。恒久的な実行ポリシー変更は不要です。  
 
-パッケージやビルド構成を変更する場合は `start.sh` 実行前に  
-`/tmp/build-shells/setup-msys2.options`  
-`/tmp/build-shells/build-emacs.options`  
-を編集する必要がある  
-ビルドを実行してしまった場合は、編集後に再実行でOK  
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-msys2.ps1
 
-    $ cd /tmp/build-shells
-    $ ./start.sh
+Cygwin の Bash からも実行できます。  
 
-実行時にログが表示される  
-※ログはファイルとして残る  
+    bash ./install-msys2.sh
 
-msys2のアップデート時にshellの再起動を促される場合がある。  
-この場合はmsys2を終了させ `install-msys2.sh` を再実行し、  
-起動したmsys2上で再び `start.sh` を実行すればよい。  
+Bash入口はPowerShellを呼び出さず、取得・展開・再起動までBashだけで制御します。設定解析・ログ・状態管理は `build-shells/bootstrap-common.sh` 、Windowsパス変換・SFX実行・MSYS2起動は `build-shells/host/cygwin.sh` に分離しています。MSYS2内の更新・パッケージ導入・検証は、PowerShell入口と共通の `setup-msys2.sh` を使用します。  
 
-ビルドされたEmacsは↓に置かれるので `emacs-XX.X` ごと自分の環境へ移動して利用  
-`/msys64/tmp/build-shells/build/XX/emacs-XX.X`  
+Cygwin側にはBash 4.3以降、GNU coreutils、sed、awk、flock、curlまたはwgetが必要です。PowerShell入口は従来どおりWindows PowerShell 5.1だけで起動できます。  
+
+Ubuntu等のLinuxでは `--help` と `--validate-config` を実行できます。通常実行は未対応であることを明示し、作業フォルダを作らず終了します。Linuxネイティブの環境構築・aptによる導入は将来の別フェーズです。Linux上でWindows用SFXやPowerShellを起動する実装は含めていません。  
 
 
-<a id="org803ff75"></a>
+<a id="org1f2a20b"></a>
 
-# 参考文献
+## 設定と作業フォルダ
 
-<http://cha.la.coocan.jp/doc/NTEmacsBuild252.html#sec-7-2>  
-<https://github.com/chuntaro/NTEmacs64>  
-<https://gist.github.com/rzl24ozi>  
+既定設定は `config/msys2.conf` です。リテラルの `KEY=VALUE` を記述します。空行・行頭コメント・CRLF を許可します。引用符、変数展開、コマンド置換は処理しません。未知キー、重複キー、不正値はエラーになります。  
+
+<table border="2" cellspacing="0" cellpadding="6" rules="groups" frame="hsides">
+
+
+<colgroup>
+<col  class="org-left" />
+
+<col  class="org-left" />
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">キー</th>
+<th scope="col" class="org-left">既定値・意味</th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td class="org-left">WORK_ROOT</td>
+<td class="org-left"><code>.work</code></td>
+</tr>
+
+
+<tr>
+<td class="org-left">MSYS2_ARCHIVE_URL</td>
+<td class="org-left">公式 GitHub nightly の自己展開型 SFX。固定版への変更も可能</td>
+</tr>
+
+
+<tr>
+<td class="org-left">MSYS2_ARCHIVE_FILE</td>
+<td class="org-left"><code>msys2-base-x86_64-latest.sfx.exe</code></td>
+</tr>
+
+
+<tr>
+<td class="org-left">MSYS2_ARCHIVE_SHA256</td>
+<td class="org-left">空なら警告。指定時は必ず SHA-256 照合</td>
+</tr>
+
+
+<tr>
+<td class="org-left">MSYS2_ENVIRONMENT</td>
+<td class="org-left"><code>UCRT64</code> のみ</td>
+</tr>
+
+
+<tr>
+<td class="org-left">MSYS2_UPDATE_MAX_RESTARTS</td>
+<td class="org-left"><code>4</code> （0〜100）</td>
+</tr>
+
+
+<tr>
+<td class="org-left">DOWNLOAD_CACHE_DIR</td>
+<td class="org-left">省略時は作業ルート配下の <code>downloads</code></td>
+</tr>
+
+
+<tr>
+<td class="org-left">MSYS2_INSTALL_DIR</td>
+<td class="org-left">省略時は作業ルート配下の <code>msys64</code></td>
+</tr>
+</tbody>
+</table>
+
+URL は認証情報・クエリ・フラグメントを含まない HTTPS に限定します。最新版エイリアスを SHA 未指定で新規展開する場合は再取得します。再現性が必要なら固定版 URL と SHA-256 を指定してください。取得物の出所確認は HTTPS に依存し、SHA 未指定ではハッシュによる真正性を保証しません。  
+
+既定の生成物はすべて Git 管理外の `.work/` に置きます。  
+
+    .work/
+      downloads/    配布物
+      msys64/       永続的な MSYS2 本体
+      state/        実行状態・排他ロック
+      logs/         実行 ID ごとのログ
+      tmp/          一時展開・失敗時の診断用ファイル
+
+別設定ファイル・作業ルートを指定できます。  
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-msys2.ps1 -ConfigFile config\local.conf -WorkRoot D:\emacs-work
+
+    bash ./install-msys2.sh --config config/local.conf --work-root D:/emacs-work
+
+優先順位は引数、指定設定、既定値です。設定ファイルは1ファイルだけ読みます。相対パスは設定ファイルの置き場所や実行時ディレクトリに関係なくリポジトリルート基準です。明示した取得先・展開先は作業ルートより優先されます。Bash入口ではPOSIX形式のパスを使用でき、Cygwin専用アダプターはWindows形式の絶対パスも受け付けます。PowerShell入口と共用する設定ファイルの絶対パスにはWindows形式を使用してください。Bashの設定確認結果に出るパスはPOSIX形式です。  
+
+作業ルートを変更しても旧環境は移動・削除しません。管理情報のない既存の展開先は拒否します。管理済みの環境は再利用し、毎回更新状態とパッケージを確認します。失敗した一時展開領域は診断用に残します。別パスを使用する場合、その生成物を誤って Git に追加しないようにしてください。  
+
+
+<a id="org39c3a3e"></a>
+
+## 更新と導入
+
+初回起動 → `pacman -Suy --noconfirm` → 必要なコア更新後の再起動 → 完全更新の収束確認 → パッケージ導入 → UCRT64 検証、の順に実行します。コア更新で終了した Shell 内では後続処理を続けません。外側で終了を待ち、新しい Bash を起動します。  
+
+コア更新による終了は実行状態と pacman の新しいトランザクション記録で確認します。不明な終了、更新・署名・通信障害、ロック競合は非ゼロ終了します。再起動上限と更新パス上限により無限ループを防ぎます。ロックファイルを自動削除しません。他の対象 MSYS2 端末・プロセスは事前に閉じてください。  
+
+パッケージは `config/msys2-packages.conf` の Bash 配列で管理します。このファイルは信頼するコードとして source されます。パッケージ名・グループを実行時の同期 DB で確認してから `--needed --noconfirm` で導入します。導入済みの最新パッケージは再インストールしません。  
+
+MSYSTEM、MINGW\_PREFIX、MINGW\_PACKAGE\_PREFIX、必要コマンド、GCC の実パス・所有パッケージ・ターゲットを検証します。GCC と pkg-config は `/ucrt64/bin` のものを使います。Emacs の将来の各版・機能のビルド成功は、このフェーズの保証対象外です。  
+
+`build-shells/start.sh` は旧来の連続ビルドを実行しません。自動更新・再起動には外側のインストーラーを使用してください。  
+
+
+<a id="org10c75a9"></a>
+
+## 旧設定からの移行
+
+`install-msys2.ps1.options` 、 `install-msys2.sh.options` 、 `setup-msys2.options` 、 `start.options` は実行しません。取得設定は `config/msys2.conf` 、追加パッケージは `config/msys2-packages.conf` へ移してください。旧 `MSYS2_ARCHIVE_URI` は `MSYS2_ARCHIVE_URL` に相当します。旧 tar.xz 配布物と MINGW32/MINGW64 の指定は今回の入口では対応しません。  
+
+プロキシは実行環境の設定を使用してください。ログに環境変数全体は出力せず、外部ツール出力中の URL は伏せます。 `build-emacs.sh` とその設定は後続フェーズ用に保持していますが、今回の入口からは呼びません。  
+
+
+<a id="org39f9c4a"></a>
+
+## 検証
+
+設定だけを検査するPowerShellの `-ValidateConfig` とBashの `--validate-config` は、フォルダ作成・ダウンロード・更新を行いません。  
+
+    powershell.exe -NoProfile -File .\install-msys2.ps1 -ValidateConfig
+    powershell.exe -NoProfile -File .\tests\bootstrap-config.ps1
+    powershell.exe -NoProfile -File .\tests\bootstrap-restarts.ps1
+
+    bash tests/bootstrap-shell.sh
+    bash tests/bootstrap-worker.sh
+    bash -n install-msys2.sh
+    bash -n build-shells/setup-msys2.sh
+
+`tests/bootstrap-shell.sh` はPowerShellやWindowsの配置に依存しない共通処理のオフラインテストです。設定解析、Linux判定時の停止、再実行、ハッシュ、状態管理、再起動を検証します。 `tests/bootstrap-worker.sh` はMSYS2用ワーカーのテストです。  
+
+Cygwin固有の実機確認は別ファイルに分離しています。構築済みMSYS2と取得済みの公式SFXを指定し、展開・パス変換・日本語出力・終了コードを確認します。パッケージ更新やダウンロードは行いません。  
+
+    bash tests/bootstrap-cygwin.sh .work/msys64 .work/downloads/msys2-base-x86_64-latest.sfx.exe
+
+完全な受入には、素の Windows、Cygwin、新規構築、再実行、コア更新あり・なしを実機で確認してください。ログは `.work/logs/` と MSYS2 内の `var/log/pacman.log` に残ります。  
 

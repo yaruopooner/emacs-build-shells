@@ -1,13 +1,6 @@
-# -*- mode: shell-script ; coding: utf-8-unix -*-
-#! /bin/sh
+# -*- mode: sh; sh-shell: bash; coding: utf-8-unix -*-
 
-
-MSYS2_ARCHIVE_URI="https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20220319.tar.xz"
-# MSYS2_ARCHIVE_URI="https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20200720.tar.xz"
-# MSYS2_ARCHIVE_URI="https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20190524.tar.xz"
-# MSYS2_ARCHIVE_URI="http://jaist.dl.sourceforge.net/project/msys2/Base/x86_64/msys2-base-x86_64-20190524.tar.xz"
-# MSYS2_ARCHIVE_URI="http://jaist.dl.sourceforge.net/project/msys2/Base/x86_64/msys2-base-x86_64-20180531.tar.xz"
-# MSYS2_ARCHIVE_URI="http://jaist.dl.sourceforge.net/project/msys2/Base/x86_64/msys2-base-x86_64-20170918.tar.xz"
-MSYS2_LAUNCH_SHELL="mingw64.exe"
-# MSYS2_LAUNCH_SHELL="mingw32.exe"
-
+# Legacy Bash configuration is no longer sourced.
+# Use literal KEY=VALUE in config/msys2.conf instead.
+# WORK_ROOT=.work
+# MSYS2_ENVIRONMENT=UCRT64

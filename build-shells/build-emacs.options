@@ -1,5 +1,4 @@
-# -*- mode: shell-script ; coding: utf-8-unix -*-
-#! /bin/sh
+# -*- mode: sh; sh-shell: bash; coding: utf-8-unix -*-
 
 BUILD_FROM=repository
 # BUILD_FROM=archive
