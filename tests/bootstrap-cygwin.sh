@@ -4,8 +4,11 @@
 # Adapter-only integration test. Pass an initialized MSYS2 directory and cached SFX.
 # No package operations or downloads; Windows-specific testing stays in this file.
 set -Eeuo pipefail
+
+declare bootstrap_root fixture_archive fixture
 [[ $(uname -s) == CYGWIN* ]] || { echo 'This adapter test requires Cygwin.' >&2; exit 1; }
 bootstrap_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+readonly bootstrap_root
 
 # shellcheck source=build-shells/bootstrap-common.sh
 source "$bootstrap_root/build-shells/bootstrap-common.sh"
@@ -13,14 +16,16 @@ source "$bootstrap_root/build-shells/bootstrap-common.sh"
 source "$bootstrap_root/build-shells/host/cygwin.sh"
 bootstrap_set_utf8_locale
 bootstrap_install=$(host_resolve_path "${1:?Pass an initialized MSYS2 directory}")
-archive=$(host_resolve_path "${2:?Pass a cached official SFX archive}")
+fixture_archive=$(host_resolve_path "${2:?Pass a cached official SFX archive}")
+readonly fixture_archive
 
 mkdir -p "$bootstrap_root/.work"
 fixture=$(mktemp -d "$bootstrap_root/.work/cygwin-test.XXXXXXXX")
+readonly fixture
 
 host_require
 [[ $bootstrap_curl == /usr/bin/curl && $bootstrap_wget == /usr/bin/wget ]]
-cp -- "$archive" "$fixture/non-executable.sfx.exe"
+cp -- "$fixture_archive" "$fixture/non-executable.sfx.exe"
 chmod u-x -- "$fixture/non-executable.sfx.exe"
 mkdir -p "$fixture/extract with spaces"
 host_extract "$fixture/non-executable.sfx.exe" "$fixture/extract with spaces"

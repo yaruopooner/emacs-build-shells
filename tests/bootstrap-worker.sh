@@ -3,11 +3,15 @@
 
 # Offline tests of worker state transitions and package resolution.
 set -Eeuo pipefail
+
+declare fixture CALLS before
 export PATH="/usr/bin:$PATH"
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+readonly root
 
 mkdir -p "$root/.work"
 fixture=$(mktemp -d "$root/.work/worker-test.XXXXXX")
+readonly fixture
 
 mkdir -p "$fixture/bin" "$fixture/config"
 cat > "$fixture/bin/pacman" <<'MOCK'
@@ -31,6 +35,7 @@ esac
 MOCK
 chmod +x "$fixture/bin/pacman"
 export PATH="$fixture/bin:$PATH" CALLS="$fixture/calls"
+readonly CALLS
 export MSYSTEM=UCRT64 MINGW_PREFIX=/ucrt64 MINGW_PACKAGE_PREFIX=mingw-w64-ucrt-x86_64
 
 
@@ -80,6 +85,7 @@ if worker unknown; then
     exit 1
 fi
 before=$(wc -l < "$CALLS")
+readonly before
 
 if bash "$root/build-shells/start.sh"; then
     echo 'Legacy start unexpectedly succeeded'

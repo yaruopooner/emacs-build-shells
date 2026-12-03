@@ -2,28 +2,39 @@
 # Table of Contents
 
 1.  [What's New?](#org645e22c)
-    1.  [2026-11-19（開発中・未リリース）](#orga7cc26f)
-    2.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#org77e32b3)
-    3.  [2022-04-10 was released](#org907c3af)
-    4.  [2021-04-30 was released](#org5164d03)
-    5.  [2020-08-26 was released](#org8c02c86)
-    6.  [2019-09-18 was released](#org5ece870)
-    7.  [2019-05-02 was released](#org5b05fb0)
-    8.  [2018-06-01 was released](#org0f222f5)
-    9.  [2017-01-07 was released](#orgdd94f33)
-    10. [2016-10-23 was released](#orge0fec5b)
+    1.  [2026-12-02（開発中・未リリース）](#orga31f1c7)
+    2.  [2026-11-19（開発中・未リリース）](#orga7cc26f)
+    3.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#org77e32b3)
+    4.  [2026-11-11](#org881b10a)
+    5.  [2022-04-10 was released](#org907c3af)
+    6.  [2021-04-30 was released](#org5164d03)
+    7.  [2020-08-26 was released](#org8c02c86)
+    8.  [2019-09-18 was released](#org5ece870)
+    9.  [2019-05-02 was released](#org5b05fb0)
+    10. [2018-06-01 was released](#org0f222f5)
+    11. [2017-01-07 was released](#orgdd94f33)
+    12. [2016-10-23 was released](#orge0fec5b)
 2.  [emacs-build-shells — MSYS2 bootstrap](#orga5ff56f)
     1.  [実行](#orga32ca60)
     2.  [設定と作業フォルダ](#org1f2a20b)
     3.  [更新と導入](#org39c3a3e)
     4.  [旧設定からの移行](#org10c75a9)
     5.  [検証](#org39f9c4a)
+3.  [Emacs の取得とビルド](#orgbbbe126)
 
 
 
 <a id="org645e22c"></a>
 
 # What's New?
+
+
+<a id="orga31f1c7"></a>
+
+## 2026-12-02（開発中・未リリース）
+
+-   UCRT64 環境構築の完了後に、Emacs のソース取得・ビルド・成果物作成を実行する独立した入口を追加
+-   Emacs のビルド設定を `config/emacs-build.conf` に配置
 
 
 <a id="orga7cc26f"></a>
@@ -52,6 +63,13 @@
 -   更新・パッケージ導入・UCRT64検証をMSYS2内の共通Bash処理へ集約し、ビルド依存パッケージとGCCの実体・ターゲットを検証
 -   ShellスクリプトをBash専用へ統一し、実行ごとの入力固定、静的検査・オフラインテスト・Windows実機検証を整備
 -   環境構築とEmacsビルドを分離。今回の標準経路は環境検証で停止し、Emacsソース・IMEパッチの取得、ビルド、成果物作成には進まない
+
+
+<a id="org881b10a"></a>
+
+## 2026-11-11
+
+-   大規模改修に伴いAIコーディングによる補助を導入
 
 
 <a id="org907c3af"></a>
@@ -261,7 +279,7 @@ MSYSTEM、MINGW\_PREFIX、MINGW\_PACKAGE\_PREFIX、必要コマンド、GCC の�
 
 `install-msys2.ps1.options` 、 `install-msys2.sh.options` 、 `setup-msys2.options` 、 `start.options` は実行しません。取得設定は `config/msys2.conf` 、追加パッケージは `config/msys2-packages.conf` へ移してください。旧 `MSYS2_ARCHIVE_URI` は `MSYS2_ARCHIVE_URL` に相当します。旧 tar.xz 配布物と MINGW32/MINGW64 の指定は今回の入口では対応しません。  
 
-プロキシは実行環境の設定を使用してください。ログに環境変数全体は出力せず、外部ツール出力中の URL は伏せます。 `build-emacs.sh` とその設定は後続フェーズ用に保持していますが、今回の入口からは呼びません。  
+プロキシは実行環境の設定を使用してください。ログに環境変数全体は出力せず、外部ツール出力中の URL は伏せます。 ビルドの起動手順は [Emacs の取得とビルド](#orgbbbe126) を参照してください。  
 
 
 <a id="org39f9c4a"></a>
@@ -286,4 +304,19 @@ Cygwin固有の実機確認は別ファイルに分離しています。構築�
     bash tests/bootstrap-cygwin.sh .work/msys64 .work/downloads/msys2-base-x86_64-latest.sfx.exe
 
 完全な受入には、素の Windows、Cygwin、新規構築、再実行、コア更新あり・なしを実機で確認してください。ログは `.work/logs/` と MSYS2 内の `var/log/pacman.log` に残ります。  
+
+
+<a id="orgbbbe126"></a>
+
+# Emacs の取得とビルド
+
+Bootstrap が成功したら、構築した MSYS2 の `ucrt64.exe` で UCRT64 ログインシェルを開き、リポジトリのルートで実行します。  
+
+    bash build-shells/build-emacs.sh
+
+既定では GNU Emacs 31.1 のソースアーカイブを HTTPS で取得し、GNU キーリングで分離署名を検証します。ビルドには UCRT64 の GCC と pkg-config を使用します。Emacs 31.1 には UCRT64 の Tree-sitter と TIFF の DLL 名を認識する互換パッチを適用します。既定ではネイティブコンパイルを無効にしています。  
+
+既定の設定ファイルは `config/emacs-build.conf` です。別の設定を使う場合はこのファイルをコピーして編集し、そのパスを第1引数に渡してください。設定は信頼できる Bash ファイルを指定します。Git を使う場合は `BUILD_FROM` を `repository` に設定し、 `EMACS_CHECKOUT_TAG` または `EMACS_CHECKOUT_BRANCH` の一方を指定します。パッチを適用する場合は、対象のソースに合う HTTPS URL を `EMACS_PATCH_URI` に、パッチ内のパスから除く先頭要素の数を `EMACS_PATCH_STRIP` に指定します。  
+
+実行ごとに `.work/emacs/` 以下に作業ディレクトリを作成します。成功時はインストール先と配布用の `tar.gz` のパスを表示します。失敗した場合は、冒頭に表示された作業ディレクトリで取得物や `source/config.log` を確認できます。  
 

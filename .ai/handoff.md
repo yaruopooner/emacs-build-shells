@@ -1,19 +1,38 @@
 # AI作業引き継ぎ
 
-最終更新：2026年12月1日（日本時間）
+最終更新：2026年12月3日（日本時間）
+
+- `build-shells/list-gccjit-files.sh` は `gccjit-probe.c` で DLL を生成し、リンク入力・補助プログラム・再帰的な PE import を抽出する。GCC 16.2.0 の UCRT64 で28件を確認。Emacs ビルドは各 run ディレクトリの `gccjit-files.txt` に出力し、その一覧を配布用コピーに使う。実際の Emacs による .eln 生成は未検証。
 
 このファイルと `.ai/` 以下はAI運用専用。人間向けの使い方・設計解説・検証記録はREADMEと `docs/` に置く。作業ルールはルートの `AGENTS.md` を参照する。
 
+- `build-shells/gccjit-probe.c` の条件分岐を Allman スタイルに統一し、指定された2つの関数呼び出しを各1行に整形。
+
 ## 作業範囲と制約
 
-- MSYS2の取得・展開、完全更新、必要パッケージの導入、UCRT64検証までが今回の範囲。
-- Emacsソース取得、パッチ取得、ビルド、成果物作成はまだ着手しない。
+- このチャットの作業範囲はEmacsのソース取得とビルドの実装。MSYS2 bootstrapは完了済みの前提とする。
 - ShellスクリプトはBash専用。PowerShell入口は維持する。
 - Bashのホスト制御はPowerShellを経由しない。Windows固有のホスト操作はCygwinアダプターへ分離する。
 - コミット前に差分と検証結果をユーザーへ提示する。push、PR、タグ、developへの統合、masterへのマージは行わない。
 - 変更・検証の報告は日本語で行う。
 
 ## 現在の状態
+
+- `build-emacs.sh --reuse-build [options-file]` は設定・ビルド関数・GCC版・ソース時刻とGit参照先を照合し、保存済みインストールを新しい作業ディレクトリにコピーして後処理を再実行する。旧形式のビルドはキャッシュ対象外。
+
+- Emacs ビルドでは DLL のコピー後、ビルド済み Emacs の `dynamic-library-alist` から DLL 候補名を1行に1件ずつ出力し、作業ディレクトリの `dynamic-library-alist.txt` に保存する。収集対象を決める処理への組み込みは別段階。
+
+- build-emacs.sh は DLL 収集後、インストール先の gccjit/ucrt64/ に UCRT64 の JIT 補助ツール・DLL・リンク入力を収集する。ローカル Git ビルドの配布物を展開し、28 ファイルが前回の試験セットとハッシュ一致、専用パスでの libgccjit による DLL 生成を確認。Emacs のネイティブコンパイル有効化・起動設定は別段階。
+
+- Emacs ビルド設定を `build-shells/build-emacs.options` から `config/emacs-build.conf` へ移行。ビルドスクリプトの既定パスと README を同期し、任意の設定ファイルを第1引数で指定する方法を維持。 同設定に `SO_BASE_LIST` のコメント付き上書き例と追記方法を記載。
+
+- パッケージ設定の移行が済んだ旧ファイル `build-shells/setup-msys2.options` を削除。Bash・PowerShell の移行警告は維持。
+
+- Bashのグローバル変数をスクリプト先頭の宣言エリアにまとめ、初期値の設定後に値が変わらないものは読み取り専用にするルールを AGENTS.md に追加。 既存のBash本体とテストに適用。bootstrapの共有状態は共通ファイルの宣言エリアにまとめ、設定の再読込や再試行で再代入する値は書き換え可能にした。
+
+- 2026年12月2日、bootstrap完了後にUCRT64から明示実行する `build-shells/build-emacs.sh` を実装。署名付きGNUアーカイブ、Gitタグ・ブランチ、任意パッチ、ビルド・インストール、DLL収集とtar.gz生成を実行ごとに分離。Emacs 30.2は現行UCRT64ヘッダーの `_lseek` 宣言との衝突で停止したため、既定をEmacs 31.1へ変更。実機ログは `.work/emacs-build-final.log`、ローカルGitテストは `.work/emacs-build-fixture-final.log`。変更は未コミット。
+
+- 2026年12月2日、ユーザーがbootstrapの作成完了を確認し、このチャットをEmacsのソース取得とビルドの実装専用に指定した。Cygwin版Gitでbootstrapのコミット `8969d34a` と未追跡の `.work.sh/` を確認した。この時点では実装ファイルを変更していない。
 
 - 2026年12月1日、ユーザーの「サブミットして」により、ステージ済み30ファイルを現在の `codex/modernize-msys2-bootstrap` へコミットする。developへの統合・pushは依頼されておらず実施しない。コミット前にPowerShell/Bash構文、Bash共通・ワーカー、PowerShell設定・再起動の既存テストを確認。差分の空白検査はOrgエクスポート由来のMarkdown改行用末尾空白を許容して実施した。コミットの識別子はGit履歴を参照する。
 
@@ -92,7 +111,7 @@
 
 ## 継続時の確認事項
 
-- 最新のユーザー依頼とGit差分を確認してから着手する。Emacsビルドへの移行は未承認。
+- 最新のユーザー依頼とGit差分を確認し、Emacsのソース取得とビルドの実装を進める。
 - Bashコードの解説は会話で提示済みだが、専用の解説文書には保存していない。PowerShell側の解説はまだ行っていない。
 - 再起動上限は既定4回だが、現在の設定解析は0～100を許可する。会話でこの相違を説明済み。変更する場合は仕様の「上限4回」との整合を確認する。
 - 元仕様書のリポジトリへの収録はまだ行っていない。

@@ -4,13 +4,16 @@
 # OS-neutral entry. Native platform operations are selected through host adapters.
 set -Eeuo pipefail
 bootstrap_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+readonly bootstrap_root
+
+declare bootstrap_host
+config_file=config/msys2.conf
+work_override=''
+validate_only=false
 
 # shellcheck source=build-shells/bootstrap-common.sh
 source "$bootstrap_root/build-shells/bootstrap-common.sh"
 bootstrap_set_utf8_locale
-config_file=config/msys2.conf
-work_override=''
-validate_only=false
 
 while (($#)); do
     case $1 in
@@ -32,6 +35,7 @@ while (($#)); do
     esac
 done
 bootstrap_host=$(uname -s)
+readonly bootstrap_host
 
 case $bootstrap_host in
     CYGWIN*)

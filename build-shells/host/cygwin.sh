@@ -2,7 +2,8 @@
 # -*- mode: sh; sh-shell: bash; coding: utf-8-unix -*-
 
 # Windows/MSYS2 operations, isolated from the portable Bash entry and helpers.
-# shellcheck disable=SC2154 # Shared context is supplied by bootstrap-common.sh.
+# shellcheck disable=SC2154 # Shared context is declared in bootstrap-common.sh.
+
 host_resolve_path() {
     local value=$1
 

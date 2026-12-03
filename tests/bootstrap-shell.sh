@@ -5,10 +5,13 @@
 # shellcheck disable=SC2016 # Literal substitution syntax verifies non-evaluation.
 set -Eeuo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+readonly root
+readonly bootstrap_root=$root
+declare fixture invalid bootstrap_host scenario update_calls
 
 mkdir -p "$root/.work"
 fixture=$(mktemp -d "$root/.work/shell-test.XXXXXXXX")
-bootstrap_root=$root
+readonly fixture
 
 # shellcheck source=build-shells/bootstrap-common.sh
 source "$root/build-shells/bootstrap-common.sh"
@@ -97,7 +100,7 @@ host_run_worker() {
 }
 
 
-bootstrap_host='test'
+readonly bootstrap_host='test'
 
 bootstrap_main > "$fixture/bootstrap.log"
 [[ $(bootstrap_read_state) == validated ]]

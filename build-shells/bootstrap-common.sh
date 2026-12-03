@@ -2,7 +2,14 @@
 # -*- mode: sh; sh-shell: bash; coding: utf-8-unix -*-
 
 # Portable Bash bootstrap functions. OS-specific operations are host_* hooks.
-# shellcheck disable=SC2154 # Entry/adapter supply bootstrap_* execution context.
+# shellcheck disable=SC2154 # Callers supply bootstrap_root and bootstrap_host.
+
+declare -A bootstrap_settings
+declare bootstrap_work bootstrap_install bootstrap_cache bootstrap_max_restarts
+declare bootstrap_work_fd bootstrap_install_fd
+declare bootstrap_run_id bootstrap_status bootstrap_inputs bootstrap_log_file
+declare bootstrap_curl bootstrap_wget bootstrap_expanded
+declare bootstrap_target_inputs bootstrap_target_status bootstrap_worker_exit
 
 # 設定キーの誤りやSHA-256不一致など、明示的に検出した不正状態を報告する。
 # 理由を画面と利用可能なログへ出力し、return 1で呼び出し元へ失敗を返す。
@@ -57,7 +64,7 @@ host_resolve_path() { bootstrap_resolve_absolute_path "$1"; }
 
 bootstrap_read_config() {
     local file=$1 override=${2-} line key value
-    declare -gA bootstrap_settings=(
+    bootstrap_settings=(
         [WORK_ROOT]=.work
         [MSYS2_ARCHIVE_URL]=https://github.com/msys2/msys2-installer/releases/download/nightly-x86_64/msys2-base-x86_64-latest.sfx.exe
         [MSYS2_ARCHIVE_FILE]=msys2-base-x86_64-latest.sfx.exe

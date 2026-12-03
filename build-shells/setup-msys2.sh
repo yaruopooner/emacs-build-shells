@@ -2,13 +2,18 @@
 # -*- mode: sh; sh-shell: bash; coding: utf-8-unix -*-
 
 set -Eeuo pipefail
+
+declare stage root state run windows_root windows_system
+declare query_exit pending name members member cmd
+declare -a MSYS_PACKAGES UCRT64_PACKAGES packages
 # Login profiles may override the inherited locale; normalize it before pacman.
 message_locale=${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}}
 
 message_locale=${message_locale%%[.@]*}
 [[ $message_locale != POSIX ]] || message_locale=C
+readonly message_locale
 export LC_ALL="${message_locale}.UTF-8"
-stage=${1:-standalone}
+readonly stage=${1:-standalone}
 
 if [[ $stage == standalone ]]; then
     echo 'Use install-msys2.ps1 or install-msys2.sh for automatic update/restart control. No changes made.' >&2
@@ -17,6 +22,7 @@ fi
 root=${2:?Missing repository root}
 state=${3:?Missing state path}
 run=${4:?Missing run ID}
+readonly root state run
 
 
 fail() { echo "ERROR [$stage]: $*" >&2; exit 1; }
@@ -33,8 +39,9 @@ write_state() {
 
 [[ ${MSYSTEM:-} == UCRT64 && ${MINGW_PREFIX:-} == /ucrt64 && ${MINGW_PACKAGE_PREFIX:-} == mingw-w64-ucrt-x86_64 ]] || fail 'UCRT64 login shell required'
 # The strict MSYS2 PATH omits Windows tools; pacman's core restart needs taskkill.
-windows_root=${SYSTEMROOT:-${SystemRoot:-C:\\Windows}}
+readonly windows_root=${SYSTEMROOT:-${SystemRoot:-C:\\Windows}}
 windows_system=$(cygpath -u "$windows_root")/System32
+readonly windows_system
 export PATH="$PATH:$windows_system"
 
 case $stage in

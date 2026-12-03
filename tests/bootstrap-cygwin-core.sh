@@ -5,21 +5,26 @@
 # Requires network. It never installs Emacs or runs the build script.
 # shellcheck disable=SC2016 # pacman expands literal $arch and $repo at runtime.
 set -Eeuo pipefail
+
+declare bootstrap_root fixture_archive fixture
 [[ $(uname -s) == CYGWIN* ]] || { echo 'This adapter test requires Cygwin.' >&2; exit 1; }
 bootstrap_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+readonly bootstrap_root
 
 # shellcheck source=build-shells/bootstrap-common.sh
 source "$bootstrap_root/build-shells/bootstrap-common.sh"
 # shellcheck source=build-shells/host/cygwin.sh
 source "$bootstrap_root/build-shells/host/cygwin.sh"
 bootstrap_set_utf8_locale
-archive=$(host_resolve_path "${1:?Pass a cached old official SFX archive}")
+fixture_archive=$(host_resolve_path "${1:?Pass a cached old official SFX archive}")
+readonly fixture_archive
 
 mkdir -p "$bootstrap_root/.work"
 fixture=$(mktemp -d "$bootstrap_root/.work/cygwin-core.XXXXXXXX")
+readonly fixture
 
 mkdir -p "$fixture/extract" "$fixture/input/build-shells" "$fixture/input/config"
-host_extract "$archive" "$fixture/extract"
+host_extract "$fixture_archive" "$fixture/extract"
 bootstrap_install=$bootstrap_expanded
 
 # Use the primary mirror only inside this disposable fixture for reproducibility.
