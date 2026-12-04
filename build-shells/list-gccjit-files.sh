@@ -30,7 +30,7 @@ gccjit_list_files() (
     local -A scanned=()
 
     # libgccjitの依存関係を調査するためにgccjit-probe.cを一時フォルダでビルドして実行
-    # 実行結果のファイルをパースする
+    # 実行結果のtraceファイルをパースする
     [[ ${MSYSTEM:-} == UCRT64 ]] || gccjit_fail 'Run in the MSYS2 UCRT64 shell.'
     export LC_ALL=C PATH=/ucrt64/bin:/usr/bin
     unset GCC_EXEC_PREFIX COMPILER_PATH LIBRARY_PATH

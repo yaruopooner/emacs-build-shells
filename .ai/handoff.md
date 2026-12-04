@@ -1,6 +1,8 @@
 # AI作業引き継ぎ
 
-最終更新：2026年12月3日（日本時間）
+最終更新：2026年12月4日（日本時間）
+
+- Emacs の DLL 収集では、コピー成功ごとにコピー元・コピー先と選定元を標準出力に記録する。gccjit の配布ファイルもコピー成功ごとにコピー元・コピー先を記録する。
 
 - `build-shells/list-gccjit-files.sh` は `gccjit-probe.c` で DLL を生成し、リンク入力・補助プログラム・再帰的な PE import を抽出する。GCC 16.2.0 の UCRT64 で28件を確認。Emacs ビルドは各 run ディレクトリの `gccjit-files.txt` に出力し、その一覧を配布用コピーに使う。実際の Emacs による .eln 生成は未検証。
 
@@ -20,11 +22,11 @@
 
 - `build-emacs.sh --reuse-build [options-file]` は設定・ビルド関数・GCC版・ソース時刻とGit参照先を照合し、保存済みインストールを新しい作業ディレクトリにコピーして後処理を再実行する。旧形式のビルドはキャッシュ対象外。
 
-- Emacs ビルドでは DLL のコピー後、ビルド済み Emacs の `dynamic-library-alist` から DLL 候補名を1行に1件ずつ出力し、作業ディレクトリの `dynamic-library-alist.txt` に保存する。収集対象を決める処理への組み込みは別段階。
+- Emacs ビルドでは DLL のコピー後、ビルド済み Emacs の `dynamic-library-alist` から DLL 候補名を1行に1件ずつ出力し、作業ディレクトリの `dynamic-library-alist.txt` に保存する。この一覧から UCRT64 に存在する DLL をコピーし、PE インポートを再帰収集する。
 
 - build-emacs.sh は DLL 収集後、インストール先の gccjit/ucrt64/ に UCRT64 の JIT 補助ツール・DLL・リンク入力を収集する。ローカル Git ビルドの配布物を展開し、28 ファイルが前回の試験セットとハッシュ一致、専用パスでの libgccjit による DLL 生成を確認。Emacs のネイティブコンパイル有効化・起動設定は別段階。
 
-- Emacs ビルド設定を `build-shells/build-emacs.options` から `config/emacs-build.conf` へ移行。ビルドスクリプトの既定パスと README を同期し、任意の設定ファイルを第1引数で指定する方法を維持。 同設定に `SO_BASE_LIST` のコメント付き上書き例と追記方法を記載。
+- Emacs ビルド設定を `build-shells/build-emacs.options` から `config/emacs-build.conf` へ移行。ビルドスクリプトの既定パスと README を同期し、任意の設定ファイルを第1引数で指定する方法を維持。
 
 - パッケージ設定の移行が済んだ旧ファイル `build-shells/setup-msys2.options` を削除。Bash・PowerShell の移行警告は維持。
 

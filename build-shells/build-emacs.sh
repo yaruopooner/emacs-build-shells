@@ -70,16 +70,20 @@ build_install_emacs() (
 build_copy_dlls() {
     local bin=$install_dir/bin
     local dll
-    local -a files=("$bin"/*.exe "$bin"/*.dll)
+    local -a files=()
 
-    # Include libraries loaded at runtime as well as PE imports.
-    for dll in "${SO_BASE_LIST[@]}"; do
+    build_copy_imported_dlls "$bin" "$bin"/*.exe "$bin"/*.dll
+    build_write_dynamic_library_alist "$run_dir/dynamic-library-alist.txt"
+
+    while IFS= read -r dll; do
+        dll=${dll%$'\r'}
         [[ $dll =~ ^[[:alnum:]_.+-]+\.dll$ ]] || build_fail "Invalid DLL name: $dll"
         if [[ -f /ucrt64/bin/$dll && ! -e $bin/$dll ]]; then
             cp -- "/ucrt64/bin/$dll" "$bin/"
+            printf 'Copied DLL (dynamic-library-alist): %s -> %s\n' "/ucrt64/bin/$dll" "$bin/$dll"
             files+=("$bin/$dll")
         fi
-    done
+    done < "$run_dir/dynamic-library-alist.txt"
 
     build_copy_imported_dlls "$bin" "${files[@]}"
 }
@@ -101,6 +105,7 @@ build_copy_imported_dlls() {
         while IFS= read -r dll; do
             if [[ $dll =~ ^[[:alnum:]_.+-]+\.[dD][lL][lL]$ && -f /ucrt64/bin/$dll && ! -e $bin/$dll ]]; then
                 cp -- "/ucrt64/bin/$dll" "$bin/"
+                printf 'Copied DLL (PE import of %s): %s -> %s\n' "$file" "/ucrt64/bin/$dll" "$bin/$dll"
                 files+=("$bin/$dll")
             fi
         done <<< "$imports"
@@ -124,7 +129,7 @@ build_write_dynamic_library_alist() {
 
 
 build_copy_gccjit_toolchain() (
-    local destination=$1 manifest=$run_dir/gccjit-files.txt
+    local destination=$1 manifest=$run_dir/gccjit-files.txt file
     local -a files
 
     cd -- /ucrt64
@@ -132,7 +137,10 @@ build_copy_gccjit_toolchain() (
     mapfile -t files < "$manifest"
     ((${#files[@]})) || build_fail 'The JIT file list is empty.'
     mkdir -p -- "$destination"
-    cp --parents -- "${files[@]}" "$destination/"
+    for file in "${files[@]}"; do
+        cp --parents -- "$file" "$destination/"
+        printf 'Copied gccjit file: %s -> %s\n' "/ucrt64/$file" "$destination/$file"
+    done
 )
 
 
@@ -145,12 +153,6 @@ build_main() {
     local ADDITIONAL_CFLAGS=-O2
     local -a ADDITIONAL_CONFIGURE_OPTIONS=(--without-dbus --without-compress-install)
     local -a ADDITIONAL_MAKE_OPTIONS=(-j4)
-    local -a SO_BASE_LIST=(
-        libgnutls-30.dll libxml2-2.dll libXpm-noX4.dll libgif-7.dll
-        libjpeg-8.dll libpng16-16.dll librsvg-2-2.dll libtiff-5.dll libtiff-6.dll
-        libxml2-16.dll libsqlite3-0.dll libwebp-7.dll libwebpdemux-2.dll
-        libtree-sitter-0.25.dll libtree-sitter-0.26.dll libtree-sitter-0.27.dll
-    )
     local BUILD_WORK_DIR=$build_script_dir/../.work/emacs
     local version ref= run_dir source_dir install_dir tool
     local -a tools=(make tar curl awk)
@@ -262,7 +264,6 @@ build_main() {
     fi
     [[ -f $install_dir/bin/emacs.exe ]] || build_fail 'Installed emacs.exe was not found.'
     build_copy_dlls
-    build_write_dynamic_library_alist "$run_dir/dynamic-library-alist.txt"
     build_copy_gccjit_toolchain "$install_dir/gccjit/ucrt64"
     PATH=/usr/bin "$install_dir/bin/emacs.exe" --batch -Q --eval '(princ emacs-version)'
     printf '\n'
