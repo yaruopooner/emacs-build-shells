@@ -1,6 +1,6 @@
 # AI作業引き継ぎ
 
-最終更新：2026年12月4日（日本時間）
+最終更新：2026年12月5日（日本時間）
 
 - Bash 本体とテストの `mktemp` の生成名に `YYYYMMDD-HHMMSS.XXXXXX` を使用する。
 
@@ -8,7 +8,7 @@
 
 - Emacs の DLL 収集では、コピー成功ごとにコピー元・コピー先と選定元を標準出力に記録する。gccjit の配布ファイルもコピー成功ごとにコピー元・コピー先を記録する。
 
-- `build-shells/list-gccjit-files.sh` は `gccjit-probe.c` で DLL を生成し、リンク入力・補助プログラム・再帰的な PE import を抽出する。GCC 16.2.0 の UCRT64 で28件を確認。Emacs ビルドは各 run ディレクトリの `gccjit-files.txt` に出力し、その一覧を配布用コピーに使う。実際の Emacs による .eln 生成は未検証。
+- `build-shells/list-gccjit-files.sh` は `gccjit-probe.c` で DLL を生成し、リンク入力・補助プログラム・再帰的な PE import を抽出する。GCC 16.2.0 の UCRT64 で28件を確認。Emacs ビルドは各 run ディレクトリの `gccjit-files.txt` に出力し、その一覧を配布用コピーに使う。Emacs 31.1 で同期の .eln 生成を確認。Cygwin から runemacs.exe を起動したユーザー環境では、native-comp-driver-options を early-init.el に移した後、起動時の非同期コンパイルも全件正常終了したとの報告。
 
 このファイルと `.ai/` 以下はAI運用専用。人間向けの使い方・設計解説・検証記録はREADMEと `docs/` に置く。作業ルールはルートの `AGENTS.md` を参照する。
 
