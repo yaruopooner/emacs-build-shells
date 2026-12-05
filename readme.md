@@ -1,35 +1,43 @@
 
 # Table of Contents
 
-1.  [What's New?](#org645e22c)
-    1.  [2026-12-02（開発中・未リリース）](#orga31f1c7)
-    2.  [2026-11-19（開発中・未リリース）](#orga7cc26f)
-    3.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#org77e32b3)
-    4.  [2026-11-11](#org881b10a)
-    5.  [2022-04-10 was released](#org907c3af)
-    6.  [2021-04-30 was released](#org5164d03)
-    7.  [2020-08-26 was released](#org8c02c86)
-    8.  [2019-09-18 was released](#org5ece870)
-    9.  [2019-05-02 was released](#org5b05fb0)
-    10. [2018-06-01 was released](#org0f222f5)
-    11. [2017-01-07 was released](#orgdd94f33)
-    12. [2016-10-23 was released](#orge0fec5b)
-2.  [emacs-build-shells — MSYS2 bootstrap](#orga5ff56f)
-    1.  [実行](#orga32ca60)
-    2.  [設定と作業フォルダ](#org1f2a20b)
-    3.  [更新と導入](#org39c3a3e)
-    4.  [旧設定からの移行](#org10c75a9)
-    5.  [検証](#org39f9c4a)
-3.  [Emacs の取得とビルド](#orgbbbe126)
+1.  [What's New?](#orge97c83c)
+    1.  [2026-12-05（開発中・未リリース）](#org031ca2a)
+    2.  [2026-12-02（開発中・未リリース）](#orgc66093a)
+    3.  [2026-11-19（開発中・未リリース）](#org2fa1dab)
+    4.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#orge6ab193)
+    5.  [2026-11-11](#orgea864db)
+    6.  [2022-04-10 was released](#org5e2f419)
+    7.  [2021-04-30 was released](#org52ca405)
+    8.  [2020-08-26 was released](#org7aa1a98)
+    9.  [2019-09-18 was released](#org3c6a4ef)
+    10. [2019-05-02 was released](#orgfff32cf)
+    11. [2018-06-01 was released](#orga58a579)
+    12. [2017-01-07 was released](#org57aec53)
+    13. [2016-10-23 was released](#orgc2b95d7)
+2.  [emacs-build-shells — MSYS2 bootstrap](#org11547f5)
+    1.  [実行](#org96a1190)
+    2.  [設定と作業フォルダ](#org0818f68)
+    3.  [更新と導入](#org42c7542)
+    4.  [旧設定からの移行](#org9a6a81e)
+    5.  [検証](#orgd5e7b27)
+3.  [Emacs の取得とビルド](#org3098e77)
 
 
 
-<a id="org645e22c"></a>
+<a id="orge97c83c"></a>
 
 # What's New?
 
 
-<a id="orga31f1c7"></a>
+<a id="org031ca2a"></a>
+
+## 2026-12-05（開発中・未リリース）
+
+-   非対応となった旧MSYS2取得設定のサンプル2件と、未使用の `build-shells/start.options` を削除。取得設定は `config/msys2.conf` を使用
+
+
+<a id="orgc66093a"></a>
 
 ## 2026-12-02（開発中・未リリース）
 
@@ -37,7 +45,7 @@
 -   Emacs のビルド設定を `config/emacs-build.conf` に配置
 
 
-<a id="orga7cc26f"></a>
+<a id="org2fa1dab"></a>
 
 ## 2026-11-19（開発中・未リリース）
 
@@ -51,7 +59,7 @@
 -   READMEの過去の修正履歴を復元し、現在の手順と併せて保持
 
 
-<a id="org77e32b3"></a>
+<a id="orge6ab193"></a>
 
 ## 2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修
 
@@ -65,14 +73,14 @@
 -   環境構築とEmacsビルドを分離。今回の標準経路は環境検証で停止し、Emacsソース・IMEパッチの取得、ビルド、成果物作成には進まない
 
 
-<a id="org881b10a"></a>
+<a id="orgea864db"></a>
 
 ## 2026-11-11
 
 -   大規模改修に伴いAIコーディングによる補助を導入
 
 
-<a id="org907c3af"></a>
+<a id="org5e2f419"></a>
 
 ## 2022-04-10 was released
 
@@ -80,7 +88,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org5164d03"></a>
+<a id="org52ca405"></a>
 
 ## 2021-04-30 was released
 
@@ -88,7 +96,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org8c02c86"></a>
+<a id="org7aa1a98"></a>
 
 ## 2020-08-26 was released
 
@@ -98,7 +106,7 @@
 -   その他必要な微修正
 
 
-<a id="org5ece870"></a>
+<a id="org3c6a4ef"></a>
 
 ## 2019-09-18 was released
 
@@ -106,7 +114,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org5b05fb0"></a>
+<a id="orgfff32cf"></a>
 
 ## 2019-05-02 was released
 
@@ -115,7 +123,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org0f222f5"></a>
+<a id="orga58a579"></a>
 
 ## 2018-06-01 was released
 
@@ -124,7 +132,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orgdd94f33"></a>
+<a id="org57aec53"></a>
 
 ## 2017-01-07 was released
 
@@ -132,21 +140,21 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orge0fec5b"></a>
+<a id="orgc2b95d7"></a>
 
 ## 2016-10-23 was released
 
 -   初回リリース
 
 
-<a id="orga5ff56f"></a>
+<a id="org11547f5"></a>
 
 # emacs-build-shells — MSYS2 bootstrap
 
 Windows 10/11 x64 用の UCRT64 開発環境を構築します。このフェーズでは Emacs ソース・IME パッチの取得、configure、ビルド、インストール、DLL 収集、アーカイブ作成は行いません。  
 
 
-<a id="orga32ca60"></a>
+<a id="org96a1190"></a>
 
 ## 実行
 
@@ -165,7 +173,7 @@ Cygwin側にはBash 4.3以降、GNU coreutils、sed、awk、flock、curlまた�
 Ubuntu等のLinuxでは `--help` と `--validate-config` を実行できます。通常実行は未対応であることを明示し、作業フォルダを作らず終了します。Linuxネイティブの環境構築・aptによる導入は将来の別フェーズです。Linux上でWindows用SFXやPowerShellを起動する実装は含めていません。  
 
 
-<a id="org1f2a20b"></a>
+<a id="org0818f68"></a>
 
 ## 設定と作業フォルダ
 
@@ -258,7 +266,7 @@ URL は認証情報・クエリ・フラグメントを含まない HTTPS に限
 作業ルートを変更しても旧環境は移動・削除しません。管理情報のない既存の展開先は拒否します。管理済みの環境は再利用し、毎回更新状態とパッケージを確認します。失敗した一時展開領域は診断用に残します。別パスを使用する場合、その生成物を誤って Git に追加しないようにしてください。  
 
 
-<a id="org39c3a3e"></a>
+<a id="org42c7542"></a>
 
 ## 更新と導入
 
@@ -273,16 +281,18 @@ MSYSTEM、MINGW\_PREFIX、MINGW\_PACKAGE\_PREFIX、必要コマンド、GCC の�
 `build-shells/start.sh` は旧来の連続ビルドを実行しません。自動更新・再起動には外側のインストーラーを使用してください。  
 
 
-<a id="org10c75a9"></a>
+<a id="org9a6a81e"></a>
 
 ## 旧設定からの移行
 
+旧options形式のMSYS2取得設定は非対応です。 `install-msys2.ps1.options.sample` と `install-msys2.sh.options.sample` は削除しました。今後は `config/msys2.conf` を使用してください。未使用の `build-shells/start.options` も削除しました。プロキシは実行元の環境変数で設定してください。  
+
 `install-msys2.ps1.options` 、 `install-msys2.sh.options` 、 `setup-msys2.options` 、 `start.options` は実行しません。取得設定は `config/msys2.conf` 、追加パッケージは `config/msys2-packages.conf` へ移してください。旧 `MSYS2_ARCHIVE_URI` は `MSYS2_ARCHIVE_URL` に相当します。旧 tar.xz 配布物と MINGW32/MINGW64 の指定は今回の入口では対応しません。  
 
-プロキシは実行環境の設定を使用してください。ログに環境変数全体は出力せず、外部ツール出力中の URL は伏せます。 ビルドの起動手順は [Emacs の取得とビルド](#orgbbbe126) を参照してください。  
+プロキシは実行環境の設定を使用してください。ログに環境変数全体は出力せず、外部ツール出力中の URL は伏せます。 ビルドの起動手順は [Emacs の取得とビルド](#org3098e77) を参照してください。  
 
 
-<a id="org39f9c4a"></a>
+<a id="orgd5e7b27"></a>
 
 ## 検証
 
@@ -306,7 +316,7 @@ Cygwin固有の実機確認は別ファイルに分離しています。構築�
 完全な受入には、素の Windows、Cygwin、新規構築、再実行、コア更新あり・なしを実機で確認してください。ログは `.work/logs/` と MSYS2 内の `var/log/pacman.log` に残ります。  
 
 
-<a id="orgbbbe126"></a>
+<a id="org3098e77"></a>
 
 # Emacs の取得とビルド
 

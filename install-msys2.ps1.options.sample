@@ -1,7 +1,0 @@
-# -*- mode: powershell; coding: utf-8-dos -*-
-
-# Legacy configuration is no longer loaded.
-# Configure config/msys2.conf instead:
-# MSYS2_ARCHIVE_URL=https://github.com/msys2/msys2-installer/releases/download/nightly-x86_64/msys2-base-x86_64-latest.sfx.exe
-# MSYS2_ENVIRONMENT=UCRT64
-# WORK_ROOT=.work

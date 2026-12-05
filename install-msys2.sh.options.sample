@@ -1,6 +1,0 @@
-# -*- mode: sh; sh-shell: bash; coding: utf-8-unix -*-
-
-# Legacy Bash configuration is no longer sourced.
-# Use literal KEY=VALUE in config/msys2.conf instead.
-# WORK_ROOT=.work
-# MSYS2_ENVIRONMENT=UCRT64

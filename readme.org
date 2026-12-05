@@ -1,5 +1,5 @@
 # -*- mode: org ; coding: utf-8-unix -*-
-# last updated : 2026/12/02.17:43:39
+# last updated : 2026/12/05.21:03:54
 
 #+TITLE:     Emacs Build Shells
 #+AUTHOR:    yaruopooner
@@ -8,6 +8,9 @@
 
 
 * What's New?
+** 2026-12-05（開発中・未リリース）
+   - 非対応となった旧MSYS2取得設定のサンプル2件と、未使用の =build-shells/start.options= を削除。取得設定は =config/msys2.conf= を使用
+
 ** 2026-12-02（開発中・未リリース）
    - UCRT64 環境構築の完了後に、Emacs のソース取得・ビルド・成果物作成を実行する独立した入口を追加
    - Emacs のビルド設定を =config/emacs-build.conf= に配置
@@ -149,6 +152,8 @@
    =build-shells/start.sh= は旧来の連続ビルドを実行しません。自動更新・再起動には外側のインストーラーを使用してください。
 
 ** 旧設定からの移行
+
+   旧options形式のMSYS2取得設定は非対応です。 =install-msys2.ps1.options.sample= と =install-msys2.sh.options.sample= は削除しました。今後は =config/msys2.conf= を使用してください。未使用の =build-shells/start.options= も削除しました。プロキシは実行元の環境変数で設定してください。
 
    =install-msys2.ps1.options= 、 =install-msys2.sh.options= 、 =setup-msys2.options= 、 =start.options= は実行しません。取得設定は =config/msys2.conf= 、追加パッケージは =config/msys2-packages.conf= へ移してください。旧 =MSYS2_ARCHIVE_URI= は =MSYS2_ARCHIVE_URL= に相当します。旧 tar.xz 配布物と MINGW32/MINGW64 の指定は今回の入口では対応しません。
 

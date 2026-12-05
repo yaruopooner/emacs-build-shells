@@ -2,6 +2,10 @@
 
 最終更新：2026年12月5日（日本時間）
 
+- 未使用の `build-shells/start.options` もユーザー指示で削除し、READMEの削除案内を更新。旧設定の存在検知・移行案内用の参照は維持する。
+
+- 旧MSYS2取得設定サンプル `install-msys2.ps1.options.sample`・`install-msys2.sh.options.sample` をユーザー指示で削除。READMEの旧設定移行節へ非対応と削除を明記し、変更履歴へ追記。Org更新日時を更新しEmacsでMarkdownを再生成。今回の変更は未ステージ・未コミット。既存の未追跡 `build-shells/build.log` は変更していない。
+
 - Bash 本体とテストの `mktemp` の生成名に `YYYYMMDD-HHMMSS.XXXXXX` を使用する。
 
 - `build-emacs.sh` は実行ごとに `.work/emacs-logs/build-emacs.*.log` を作り、標準出力と標準エラーを画面とファイルへ同時に出力する。
