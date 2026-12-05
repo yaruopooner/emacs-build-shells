@@ -4,13 +4,15 @@
 # Offline tests of worker state transitions and package resolution.
 set -Eeuo pipefail
 
-declare fixture CALLS before
+declare fixture CALLS before timestamp
 export PATH="/usr/bin:$PATH"
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 readonly root
 
 mkdir -p "$root/.work"
-fixture=$(mktemp -d "$root/.work/worker-test.XXXXXX")
+timestamp=$(date +%Y%m%d-%H%M%S)
+readonly timestamp
+fixture=$(mktemp -d "$root/.work/worker-test.$timestamp.XXXXXX")
 readonly fixture
 
 mkdir -p "$fixture/bin" "$fixture/config"

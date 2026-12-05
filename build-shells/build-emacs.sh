@@ -154,7 +154,7 @@ build_main() {
     local -a ADDITIONAL_CONFIGURE_OPTIONS=(--without-dbus --without-compress-install)
     local -a ADDITIONAL_MAKE_OPTIONS=(-j4)
     local BUILD_WORK_DIR=$build_script_dir/../.work/emacs
-    local version ref= run_dir source_dir install_dir tool
+    local version ref= run_dir source_dir install_dir tool timestamp
     local -a tools=(make tar curl awk)
 
     if [[ ${1:-} == --help && $# == 1 ]]; then
@@ -214,7 +214,8 @@ build_main() {
 
     [[ -n $BUILD_WORK_DIR ]] || build_fail 'BUILD_WORK_DIR must not be empty.'
     mkdir -p -- "$BUILD_WORK_DIR"
-    run_dir=$(mktemp -d "$(cd -- "$BUILD_WORK_DIR" && pwd -P)/$version.XXXXXXXX")
+    timestamp=$(date +%Y%m%d-%H%M%S)
+    run_dir=$(mktemp -d "$(cd -- "$BUILD_WORK_DIR" && pwd -P)/$version.$timestamp.XXXXXX")
     source_dir=$run_dir/source
     install_dir=$run_dir/$version
     printf 'Build directory: %s\n' "$run_dir"
@@ -273,4 +274,23 @@ build_main() {
 }
 
 
-build_main "$@"
+build_run_with_log() {
+    local log_dir=$build_script_dir/../.work/emacs-logs
+    local log_file timestamp
+
+    if [[ ${1:-} == --help && $# == 1 ]]; then
+        build_main "$@"
+        return
+    fi
+
+    mkdir -p -- "$log_dir"
+    timestamp=$(date +%Y%m%d-%H%M%S)
+    log_file=$(mktemp -- "$(cd -- "$log_dir" && pwd -P)/build-emacs.$timestamp.XXXXXX.log")
+    {
+        printf 'Build log: %s\n' "$log_file"
+        build_main "$@"
+    } 2>&1 | tee -- "$log_file"
+}
+
+
+build_run_with_log "$@"

@@ -5,7 +5,7 @@
 # No package operations or downloads; Windows-specific testing stays in this file.
 set -Eeuo pipefail
 
-declare bootstrap_root fixture_archive fixture
+declare bootstrap_root fixture_archive fixture timestamp
 [[ $(uname -s) == CYGWIN* ]] || { echo 'This adapter test requires Cygwin.' >&2; exit 1; }
 bootstrap_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 readonly bootstrap_root
@@ -20,7 +20,9 @@ fixture_archive=$(host_resolve_path "${2:?Pass a cached official SFX archive}")
 readonly fixture_archive
 
 mkdir -p "$bootstrap_root/.work"
-fixture=$(mktemp -d "$bootstrap_root/.work/cygwin-test.XXXXXXXX")
+timestamp=$(date +%Y%m%d-%H%M%S)
+readonly timestamp
+fixture=$(mktemp -d "$bootstrap_root/.work/cygwin-test.$timestamp.XXXXXX")
 readonly fixture
 
 host_require

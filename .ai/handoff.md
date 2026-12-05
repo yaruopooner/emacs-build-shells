@@ -2,6 +2,10 @@
 
 最終更新：2026年12月4日（日本時間）
 
+- Bash 本体とテストの `mktemp` の生成名に `YYYYMMDD-HHMMSS.XXXXXX` を使用する。
+
+- `build-emacs.sh` は実行ごとに `.work/emacs-logs/build-emacs.*.log` を作り、標準出力と標準エラーを画面とファイルへ同時に出力する。
+
 - Emacs の DLL 収集では、コピー成功ごとにコピー元・コピー先と選定元を標準出力に記録する。gccjit の配布ファイルもコピー成功ごとにコピー元・コピー先を記録する。
 
 - `build-shells/list-gccjit-files.sh` は `gccjit-probe.c` で DLL を生成し、リンク入力・補助プログラム・再帰的な PE import を抽出する。GCC 16.2.0 の UCRT64 で28件を確認。Emacs ビルドは各 run ディレクトリの `gccjit-files.txt` に出力し、その一覧を配布用コピーに使う。実際の Emacs による .eln 生成は未検証。

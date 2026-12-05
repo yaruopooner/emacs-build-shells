@@ -6,7 +6,7 @@
 # shellcheck disable=SC2016 # pacman expands literal $arch and $repo at runtime.
 set -Eeuo pipefail
 
-declare bootstrap_root fixture_archive fixture
+declare bootstrap_root fixture_archive fixture timestamp
 [[ $(uname -s) == CYGWIN* ]] || { echo 'This adapter test requires Cygwin.' >&2; exit 1; }
 bootstrap_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 readonly bootstrap_root
@@ -20,7 +20,9 @@ fixture_archive=$(host_resolve_path "${1:?Pass a cached old official SFX archive
 readonly fixture_archive
 
 mkdir -p "$bootstrap_root/.work"
-fixture=$(mktemp -d "$bootstrap_root/.work/cygwin-core.XXXXXXXX")
+timestamp=$(date +%Y%m%d-%H%M%S)
+readonly timestamp
+fixture=$(mktemp -d "$bootstrap_root/.work/cygwin-core.$timestamp.XXXXXX")
 readonly fixture
 
 mkdir -p "$fixture/extract" "$fixture/input/build-shells" "$fixture/input/config"

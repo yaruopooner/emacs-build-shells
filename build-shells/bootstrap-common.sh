@@ -247,7 +247,7 @@ bootstrap_verify_hash() {
 
 
 bootstrap_main() {
-    local marker archive partial staging required stage run_dir
+    local marker archive partial staging required stage run_dir timestamp
 
     command -v flock >/dev/null || { bootstrap_fail 'flock is required for exclusive bootstrap locks'; return 1; }
     host_require || return 1
@@ -259,7 +259,8 @@ bootstrap_main() {
     exec {bootstrap_install_fd}> "$bootstrap_install.bootstrap.lock" || return 1
     flock -n "$bootstrap_install_fd" || { bootstrap_fail 'Installation is in use'; return 1; }
 
-    run_dir=$(mktemp -d "$bootstrap_work/state/run.XXXXXXXX") || return 1
+    timestamp=$(date +%Y%m%d-%H%M%S) || return 1
+    run_dir=$(mktemp -d "$bootstrap_work/state/run.$timestamp.XXXXXX") || return 1
     bootstrap_run_id=${run_dir##*/}
     bootstrap_status="$run_dir/status"
     bootstrap_inputs="$run_dir/input"
@@ -288,7 +289,8 @@ bootstrap_main() {
         bootstrap_verify_hash "$archive" || return 1
         [[ -n ${bootstrap_settings[MSYS2_ARCHIVE_SHA256]} ]] || bootstrap_log 'WARNING: SHA-256 not specified; archive integrity is not pinned'
 
-        staging=$(mktemp -d "$bootstrap_work/tmp/extract.XXXXXXXX") || return 1
+        timestamp=$(date +%Y%m%d-%H%M%S) || return 1
+        staging=$(mktemp -d "$bootstrap_work/tmp/extract.$timestamp.XXXXXX") || return 1
         host_extract "$archive" "$staging" || { bootstrap_fail "Extraction failed; retained $staging"; return 1; }
         printf '%s' msys2-bootstrap-v1 > "$bootstrap_expanded/.emacs-build-shells-managed" || return 1
         mv -T -- "$bootstrap_expanded" "$bootstrap_install" || return 1

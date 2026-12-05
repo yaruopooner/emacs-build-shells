@@ -7,10 +7,12 @@ set -Eeuo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 readonly root
 readonly bootstrap_root=$root
-declare fixture invalid bootstrap_host scenario update_calls
+declare fixture invalid bootstrap_host scenario update_calls timestamp
 
 mkdir -p "$root/.work"
-fixture=$(mktemp -d "$root/.work/shell-test.XXXXXXXX")
+timestamp=$(date +%Y%m%d-%H%M%S)
+readonly timestamp
+fixture=$(mktemp -d "$root/.work/shell-test.$timestamp.XXXXXX")
 readonly fixture
 
 # shellcheck source=build-shells/bootstrap-common.sh

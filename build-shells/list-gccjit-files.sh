@@ -24,7 +24,7 @@ gccjit_resolve_file() {
 
 
 gccjit_list_files() (
-    local work line path imports dll index=0 helpers=0 inputs=0
+    local work timestamp line path imports dll index=0 helpers=0 inputs=0
     local helper_pattern='^[[:blank:]]+"?(.+\.[eE][xX][eE])"?[[:blank:]]'
     local -a binaries=()
     local -A scanned=()
@@ -34,7 +34,8 @@ gccjit_list_files() (
     [[ ${MSYSTEM:-} == UCRT64 ]] || gccjit_fail 'Run in the MSYS2 UCRT64 shell.'
     export LC_ALL=C PATH=/ucrt64/bin:/usr/bin
     unset GCC_EXEC_PREFIX COMPILER_PATH LIBRARY_PATH
-    work=$(mktemp -d)
+    timestamp=$(date +%Y%m%d-%H%M%S)
+    work=$(mktemp -d "${TMPDIR:-/tmp}/gccjit.$timestamp.XXXXXX")
     # echo "$work"
     trap 'rm -rf -- "$work"' EXIT
     cd -- "$work"
