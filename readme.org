@@ -1,5 +1,5 @@
 # -*- mode: org ; coding: utf-8-unix -*-
-# last updated : 2026/12/05.21:03:54
+# last updated : 2026/12/05.21:26:28
 
 #+TITLE:     Emacs Build Shells
 #+AUTHOR:    yaruopooner
@@ -9,6 +9,7 @@
 
 * What's New?
 ** 2026-12-05（開発中・未リリース）
+   - MSYS2 の構築から Emacs の配布物作成まで順に実行する =build-all.sh= と =build-all.ps1= を追加
    - 非対応となった旧MSYS2取得設定のサンプル2件と、未使用の =build-shells/start.options= を削除。取得設定は =config/msys2.conf= を使用
 
 ** 2026-12-02（開発中・未リリース）
@@ -184,6 +185,16 @@
      bash tests/bootstrap-cygwin.sh .work/msys64 .work/downloads/msys2-base-x86_64-latest.sfx.exe
    #+end_src
    完全な受入には、素の Windows、Cygwin、新規構築、再実行、コア更新あり・なしを実機で確認してください。ログは =.work/logs/= と MSYS2 内の =var/log/pacman.log= に残ります。
+
+* 全フェーズの実行
+
+  Cygwin Bash では =bash ./build-all.sh= 、Windows PowerShell では次のコマンドで実行します。
+
+  #+begin_src powershell
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1
+  #+end_src
+
+  bootstrap が成功すると、その実行で検証した UCRT64 環境で =build-shells/build-emacs.sh= を起動します。Emacs の設定は =config/emacs-build.conf= を使用します。bootstrap の設定ファイルと作業先は Bash の =--config= ・ =--work-root= 、PowerShell の =-ConfigFile= ・ =-WorkRoot= で指定できます。失敗時はフェーズ名を表示し、その終了コードを返します。
 
 * Emacs の取得とビルド
 

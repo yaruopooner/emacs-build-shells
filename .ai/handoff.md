@@ -1,6 +1,14 @@
 # AI作業引き継ぎ
 
-最終更新：2026年12月5日（日本時間）
+最終更新：2026年12月6日（日本時間）
+
+- 配布用 tar.gz は GNU tar の --hard-dereference を使用し、各ハードリンク名に実データを格納する。
+
+- build-all.sh は bootstrap が解決した作業ルートを MSYS2 パスに変換し、build-emacs.sh の --work-root 引数で渡す。単独実行も同じ引数を使用可能。Git 版の成果物名は取得済み configure.ac の GNU Emacs バージョンから決定する。
+
+- `dynamic-library-alist.txt` は生成時に行末の CR を除去し、LF で保存する。
+
+- 全フェーズの入口 build-all.sh / build-all.ps1 を追加。bootstrap 成功時に確定したインストール先を受け取り、UCRT64 ログインシェルで Emacs をビルドする。両入口は代替スクリプトで成功・bootstrap 失敗・ビルド失敗の終了コードを確認。実環境での全フェーズ通し実行は未検証。利用方法は readme.org を参照。
 
 - 未使用の `build-shells/start.options` もユーザー指示で削除し、READMEの削除案内を更新。旧設定の存在検知・移行案内用の参照は維持する。
 

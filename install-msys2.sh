@@ -10,6 +10,8 @@ declare bootstrap_host
 config_file=config/msys2.conf
 work_override=''
 validate_only=false
+print_install_dir=false
+print_build_paths=false
 
 # shellcheck source=build-shells/bootstrap-common.sh
 source "$bootstrap_root/build-shells/bootstrap-common.sh"
@@ -27,8 +29,14 @@ while (($#)); do
             shift 2 ;;
         --validate-config)
             validate_only=true; shift ;;
+        --print-install-dir)
+            print_install_dir=true
+            shift ;;
+        --print-build-paths)
+            print_build_paths=true
+            shift ;;
         --help)
-            printf '%s\n' 'Usage: bash install-msys2.sh [--config FILE] [--work-root DIR] [--validate-config]' 'MSYS2 provisioning currently supports Cygwin hosts. Config inspection also works on Linux.'
+            printf '%s\n' 'Usage: bash install-msys2.sh [--config FILE] [--work-root DIR] [--validate-config | --print-install-dir]' 'MSYS2 provisioning currently supports Cygwin hosts. Config inspection also works on Linux.'
             exit 0 ;;
         *)
             bootstrap_fail "Unknown argument: $1"; exit 2 ;;
@@ -55,4 +63,12 @@ if [[ $validate_only == true ]]; then
 fi
 
 trap 'bootstrap_error "$?" "$LINENO"' ERR
-bootstrap_main
+if [[ $print_build_paths == true ]]; then
+    bootstrap_main >&2
+    printf '%s\n' "$bootstrap_install" "$bootstrap_work"
+elif [[ $print_install_dir == true ]]; then
+    bootstrap_main >&2
+    printf '%s\n' "$bootstrap_install"
+else
+    bootstrap_main
+fi

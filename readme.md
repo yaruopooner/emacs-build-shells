@@ -1,43 +1,45 @@
 
 # Table of Contents
 
-1.  [What's New?](#orge97c83c)
-    1.  [2026-12-05（開発中・未リリース）](#org031ca2a)
-    2.  [2026-12-02（開発中・未リリース）](#orgc66093a)
-    3.  [2026-11-19（開発中・未リリース）](#org2fa1dab)
-    4.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#orge6ab193)
-    5.  [2026-11-11](#orgea864db)
-    6.  [2022-04-10 was released](#org5e2f419)
-    7.  [2021-04-30 was released](#org52ca405)
-    8.  [2020-08-26 was released](#org7aa1a98)
-    9.  [2019-09-18 was released](#org3c6a4ef)
-    10. [2019-05-02 was released](#orgfff32cf)
-    11. [2018-06-01 was released](#orga58a579)
-    12. [2017-01-07 was released](#org57aec53)
-    13. [2016-10-23 was released](#orgc2b95d7)
-2.  [emacs-build-shells — MSYS2 bootstrap](#org11547f5)
-    1.  [実行](#org96a1190)
-    2.  [設定と作業フォルダ](#org0818f68)
-    3.  [更新と導入](#org42c7542)
-    4.  [旧設定からの移行](#org9a6a81e)
-    5.  [検証](#orgd5e7b27)
-3.  [Emacs の取得とビルド](#org3098e77)
+1.  [What's New?](#org2708881)
+    1.  [2026-12-05（開発中・未リリース）](#org17b37f8)
+    2.  [2026-12-02（開発中・未リリース）](#orgf918e81)
+    3.  [2026-11-19（開発中・未リリース）](#org54487a1)
+    4.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#org8590bc5)
+    5.  [2026-11-11](#orgb9f24ce)
+    6.  [2022-04-10 was released](#orgf0a9cde)
+    7.  [2021-04-30 was released](#org95e6c62)
+    8.  [2020-08-26 was released](#org0d17261)
+    9.  [2019-09-18 was released](#org825cb5a)
+    10. [2019-05-02 was released](#org8afea47)
+    11. [2018-06-01 was released](#org557c52b)
+    12. [2017-01-07 was released](#org5761a64)
+    13. [2016-10-23 was released](#org208cbc1)
+2.  [emacs-build-shells — MSYS2 bootstrap](#orgcbe88df)
+    1.  [実行](#org01a291a)
+    2.  [設定と作業フォルダ](#org5b2f49d)
+    3.  [更新と導入](#org5bf3771)
+    4.  [旧設定からの移行](#org3a215dc)
+    5.  [検証](#org5c54870)
+3.  [全フェーズの実行](#orgdd11506)
+4.  [Emacs の取得とビルド](#org7262d37)
 
 
 
-<a id="orge97c83c"></a>
+<a id="org2708881"></a>
 
 # What's New?
 
 
-<a id="org031ca2a"></a>
+<a id="org17b37f8"></a>
 
 ## 2026-12-05（開発中・未リリース）
 
+-   MSYS2 の構築から Emacs の配布物作成まで順に実行する `build-all.sh` と `build-all.ps1` を追加
 -   非対応となった旧MSYS2取得設定のサンプル2件と、未使用の `build-shells/start.options` を削除。取得設定は `config/msys2.conf` を使用
 
 
-<a id="orgc66093a"></a>
+<a id="orgf918e81"></a>
 
 ## 2026-12-02（開発中・未リリース）
 
@@ -45,7 +47,7 @@
 -   Emacs のビルド設定を `config/emacs-build.conf` に配置
 
 
-<a id="org2fa1dab"></a>
+<a id="org54487a1"></a>
 
 ## 2026-11-19（開発中・未リリース）
 
@@ -59,7 +61,7 @@
 -   READMEの過去の修正履歴を復元し、現在の手順と併せて保持
 
 
-<a id="orge6ab193"></a>
+<a id="org8590bc5"></a>
 
 ## 2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修
 
@@ -73,14 +75,14 @@
 -   環境構築とEmacsビルドを分離。今回の標準経路は環境検証で停止し、Emacsソース・IMEパッチの取得、ビルド、成果物作成には進まない
 
 
-<a id="orgea864db"></a>
+<a id="orgb9f24ce"></a>
 
 ## 2026-11-11
 
 -   大規模改修に伴いAIコーディングによる補助を導入
 
 
-<a id="org5e2f419"></a>
+<a id="orgf0a9cde"></a>
 
 ## 2022-04-10 was released
 
@@ -88,7 +90,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org52ca405"></a>
+<a id="org95e6c62"></a>
 
 ## 2021-04-30 was released
 
@@ -96,7 +98,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org7aa1a98"></a>
+<a id="org0d17261"></a>
 
 ## 2020-08-26 was released
 
@@ -106,7 +108,7 @@
 -   その他必要な微修正
 
 
-<a id="org3c6a4ef"></a>
+<a id="org825cb5a"></a>
 
 ## 2019-09-18 was released
 
@@ -114,7 +116,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orgfff32cf"></a>
+<a id="org8afea47"></a>
 
 ## 2019-05-02 was released
 
@@ -123,7 +125,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orga58a579"></a>
+<a id="org557c52b"></a>
 
 ## 2018-06-01 was released
 
@@ -132,7 +134,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org57aec53"></a>
+<a id="org5761a64"></a>
 
 ## 2017-01-07 was released
 
@@ -140,21 +142,21 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orgc2b95d7"></a>
+<a id="org208cbc1"></a>
 
 ## 2016-10-23 was released
 
 -   初回リリース
 
 
-<a id="org11547f5"></a>
+<a id="orgcbe88df"></a>
 
 # emacs-build-shells — MSYS2 bootstrap
 
 Windows 10/11 x64 用の UCRT64 開発環境を構築します。このフェーズでは Emacs ソース・IME パッチの取得、configure、ビルド、インストール、DLL 収集、アーカイブ作成は行いません。  
 
 
-<a id="org96a1190"></a>
+<a id="org01a291a"></a>
 
 ## 実行
 
@@ -173,7 +175,7 @@ Cygwin側にはBash 4.3以降、GNU coreutils、sed、awk、flock、curlまた�
 Ubuntu等のLinuxでは `--help` と `--validate-config` を実行できます。通常実行は未対応であることを明示し、作業フォルダを作らず終了します。Linuxネイティブの環境構築・aptによる導入は将来の別フェーズです。Linux上でWindows用SFXやPowerShellを起動する実装は含めていません。  
 
 
-<a id="org0818f68"></a>
+<a id="org5b2f49d"></a>
 
 ## 設定と作業フォルダ
 
@@ -266,7 +268,7 @@ URL は認証情報・クエリ・フラグメントを含まない HTTPS に限
 作業ルートを変更しても旧環境は移動・削除しません。管理情報のない既存の展開先は拒否します。管理済みの環境は再利用し、毎回更新状態とパッケージを確認します。失敗した一時展開領域は診断用に残します。別パスを使用する場合、その生成物を誤って Git に追加しないようにしてください。  
 
 
-<a id="org42c7542"></a>
+<a id="org5bf3771"></a>
 
 ## 更新と導入
 
@@ -281,7 +283,7 @@ MSYSTEM、MINGW\_PREFIX、MINGW\_PACKAGE\_PREFIX、必要コマンド、GCC の�
 `build-shells/start.sh` は旧来の連続ビルドを実行しません。自動更新・再起動には外側のインストーラーを使用してください。  
 
 
-<a id="org9a6a81e"></a>
+<a id="org3a215dc"></a>
 
 ## 旧設定からの移行
 
@@ -289,10 +291,10 @@ MSYSTEM、MINGW\_PREFIX、MINGW\_PACKAGE\_PREFIX、必要コマンド、GCC の�
 
 `install-msys2.ps1.options` 、 `install-msys2.sh.options` 、 `setup-msys2.options` 、 `start.options` は実行しません。取得設定は `config/msys2.conf` 、追加パッケージは `config/msys2-packages.conf` へ移してください。旧 `MSYS2_ARCHIVE_URI` は `MSYS2_ARCHIVE_URL` に相当します。旧 tar.xz 配布物と MINGW32/MINGW64 の指定は今回の入口では対応しません。  
 
-プロキシは実行環境の設定を使用してください。ログに環境変数全体は出力せず、外部ツール出力中の URL は伏せます。 ビルドの起動手順は [Emacs の取得とビルド](#org3098e77) を参照してください。  
+プロキシは実行環境の設定を使用してください。ログに環境変数全体は出力せず、外部ツール出力中の URL は伏せます。 ビルドの起動手順は [Emacs の取得とビルド](#org7262d37) を参照してください。  
 
 
-<a id="orgd5e7b27"></a>
+<a id="org5c54870"></a>
 
 ## 検証
 
@@ -316,7 +318,18 @@ Cygwin固有の実機確認は別ファイルに分離しています。構築�
 完全な受入には、素の Windows、Cygwin、新規構築、再実行、コア更新あり・なしを実機で確認してください。ログは `.work/logs/` と MSYS2 内の `var/log/pacman.log` に残ります。  
 
 
-<a id="org3098e77"></a>
+<a id="orgdd11506"></a>
+
+# 全フェーズの実行
+
+Cygwin Bash では `bash ./build-all.sh` 、Windows PowerShell では次のコマンドで実行します。  
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1
+
+bootstrap が成功すると、その実行で検証した UCRT64 環境で `build-shells/build-emacs.sh` を起動します。Emacs の設定は `config/emacs-build.conf` を使用します。bootstrap の設定ファイルと作業先は Bash の `--config` ・ `--work-root` 、PowerShell の `-ConfigFile` ・ `-WorkRoot` で指定できます。失敗時はフェーズ名を表示し、その終了コードを返します。  
+
+
+<a id="org7262d37"></a>
 
 # Emacs の取得とビルド
 

@@ -1,11 +1,12 @@
-﻿# -*- mode: powershell; coding: utf-8-dos -*-
+# -*- mode: powershell; coding: utf-8-dos -*-
 
 [CmdletBinding()]
 param(
     [string]$ConfigFile = 'config/msys2.conf',
     [string]$WorkRoot,
     [ValidateSet('PowerShell','Cygwin')][string]$EntryPoint = 'PowerShell',
-    [switch]$ValidateConfig
+    [switch]$ValidateConfig,
+    [ref]$InstallDirResult
 )
 
 Set-StrictMode -Version Latest
@@ -34,6 +35,7 @@ $script:sUri = $null
 $script:sWork = $null
 $script:sCache = $null
 $script:sValidateConfig = $ValidateConfig
+$script:sInstallDirResult = $InstallDirResult
 $script:sDir = $null
 $script:sOld = $null
 $script:sMarker = $null
@@ -516,6 +518,10 @@ try
         throw 'Environment validation failed'
     }
     Log "SUCCESS: UCRT64 ready; core restarts=$sRestarts. No Emacs sources acquired or build executed."
+    if ( $null -ne $sInstallDirResult )
+    {
+        $sInstallDirResult.Value = $sInstall
+    }
 }
 catch
 {

@@ -76,7 +76,6 @@ build_copy_dlls() {
     build_write_dynamic_library_alist "$run_dir/dynamic-library-alist.txt"
 
     while IFS= read -r dll; do
-        dll=${dll%$'\r'}
         [[ $dll =~ ^[[:alnum:]_.+-]+\.dll$ ]] || build_fail "Invalid DLL name: $dll"
         if [[ -f /ucrt64/bin/$dll && ! -e $bin/$dll ]]; then
             cp -- "/ucrt64/bin/$dll" "$bin/"
@@ -113,6 +112,8 @@ build_copy_imported_dlls() {
 }
 
 
+# Windows版emacs.exeは標準出力へ書き込むときに、LFがCRLFに変換される
+# なので出力結果を利用する場合はCR削除が必要
 build_write_dynamic_library_alist() {
     local destination=$1
 
@@ -123,7 +124,7 @@ build_write_dynamic_library_alist() {
           (dolist (entry dynamic-library-alist)
             (dolist (dll (cdr entry))
               (princ dll)
-              (terpri))))' > "$destination.tmp"
+              (terpri))))' | sed 's/\r$//' > "$destination.tmp"
     mv -- "$destination.tmp" "$destination"
 }
 
@@ -144,8 +145,22 @@ build_copy_gccjit_toolchain() (
 )
 
 
+build_read_package_name() {
+    local source=$1 release
+
+    if [[ $BUILD_FROM == archive ]]; then
+        printf '%s\n' "$version"
+        return
+    fi
+
+    release=$(sed -n 's/^AC_INIT(\[GNU Emacs\], *\[\([^]]*\)\].*/\1/p' "$source/configure.ac")
+    [[ $release =~ ^[0-9]+([.][0-9]+)+([[:alnum:].+-]*)$ ]] || build_fail "Invalid Emacs version in $source/configure.ac"
+    printf 'emacs-%s\n' "$release"
+}
+
+
 build_main() {
-    local options_file reuse=false cache_key marker latest= changed= remote_head
+    local work_root=$1 reuse=$2 options_file cache_key marker latest= changed= remote_head
     local BUILD_FROM=archive
     local EMACS_ARCHIVE_URI=https://ftp.gnu.org/gnu/emacs/emacs-31.1.tar.xz
     local EMACS_GIT_REPOSITORY=https://github.com/emacs-mirror/emacs.git
@@ -155,16 +170,9 @@ build_main() {
     local -a ADDITIONAL_MAKE_OPTIONS=(-j4)
     local BUILD_WORK_DIR=$build_script_dir/../.work/emacs
     local version ref= run_dir source_dir install_dir tool timestamp
-    local -a tools=(make tar curl awk)
+    local -a tools=(make tar curl awk sed)
 
-    if [[ ${1:-} == --help && $# == 1 ]]; then
-        printf 'Usage: bash %s [--reuse-build] [options-file]\nReuse a matching local installation and rerun packaging.\n' "${0##*/}"
-        return
-    fi
-    if [[ ${1:-} == --reuse-build ]]; then
-        reuse=true
-        shift
-    fi
+    shift 2
     (( $# <= 1 )) || build_fail 'Expected at most one options file. See --help.'
     options_file=${1:-$build_script_dir/../config/emacs-build.conf}
     [[ ${MSYSTEM:-} == UCRT64 && ${MINGW_PREFIX:-} == /ucrt64 && ${MINGW_PACKAGE_PREFIX:-} == mingw-w64-ucrt-x86_64 ]] ||
@@ -176,6 +184,9 @@ build_main() {
     # The options file is trusted Bash, the same format as the legacy file.
     [[ -f $options_file ]] || build_fail "Options file not found: $options_file"
     source "$(realpath -- "$options_file")"
+    if [[ -n $work_root ]]; then
+        BUILD_WORK_DIR=$work_root/emacs
+    fi
 
     case $BUILD_FROM in
         archive)
@@ -217,14 +228,15 @@ build_main() {
     timestamp=$(date +%Y%m%d-%H%M%S)
     run_dir=$(mktemp -d "$(cd -- "$BUILD_WORK_DIR" && pwd -P)/$version.$timestamp.XXXXXX")
     source_dir=$run_dir/source
-    install_dir=$run_dir/$version
+    local package_name
+    install_dir=
     printf 'Build directory: %s\n' "$run_dir"
     trap 'printf "build-emacs: command failed at line %s (exit %s)\n" "$LINENO" "$?" >&2' ERR
 
     # Include the effective options as the trusted config can use environment variables.
     cache_key=$({
         sha256sum -- "$options_file" "$build_script_dir/emacs-31.1-ucrt64-dlls.patch"
-        declare -f build_acquire_source build_install_emacs
+        declare -f build_acquire_source build_install_emacs build_read_package_name
         declare -p BUILD_FROM EMACS_ARCHIVE_URI EMACS_GIT_REPOSITORY ref EMACS_PATCH_URI EMACS_PATCH_STRIP \
             ADDITIONAL_CFLAGS ADDITIONAL_CONFIGURE_OPTIONS ADDITIONAL_MAKE_OPTIONS
         gcc -dumpfullversion
@@ -238,6 +250,7 @@ build_main() {
         if [[ -n $latest ]]; then
             local cached_dir=${latest%/*}
             if [[ -d $cached_dir/source && -f $cached_dir/install-cache/bin/emacs.exe ]]; then
+                # ビルド済みで、source内に前回作成したbuild-cache.keyより新しいファイルがあればビルド後に更新されたとみなす
                 changed=$(find "$cached_dir/source" -newer "$latest" -print -quit)
                 if [[ -z $changed && $BUILD_FROM == repository ]]; then
                     remote_head=$(git ls-remote --exit-code -- "$EMACS_GIT_REPOSITORY" "$ref" "${ref}^{}")
@@ -248,6 +261,8 @@ build_main() {
                 fi
                 if [[ -z $changed ]]; then
                     printf 'Reusing installed build: %s\n' "$cached_dir"
+                    package_name=$(build_read_package_name "$cached_dir/source")
+                    install_dir=$run_dir/$package_name
                     cp -a -- "$cached_dir/install-cache" "$install_dir"
                 else
                     printf 'Cached source changed: %s (building from configured source)\n' "$changed"
@@ -257,6 +272,8 @@ build_main() {
     fi
     if [[ ! -d $install_dir ]]; then
         build_acquire_source "$ref"
+        package_name=$(build_read_package_name "$source_dir")
+        install_dir=$run_dir/$package_name
         build_install_emacs
         [[ -f $install_dir/bin/emacs.exe ]] || build_fail 'Installed emacs.exe was not found.'
         cp -a -- "$install_dir" "$run_dir/install-cache"
@@ -268,27 +285,47 @@ build_main() {
     build_copy_gccjit_toolchain "$install_dir/gccjit/ucrt64"
     PATH=/usr/bin "$install_dir/bin/emacs.exe" --batch -Q --eval '(princ emacs-version)'
     printf '\n'
-    tar -czf "$run_dir/$version.tar.gz.tmp" -C "$run_dir" "$version"
-    mv -- "$run_dir/$version.tar.gz.tmp" "$run_dir/$version.tar.gz"
-    printf 'Installed: %s\nArchive: %s\n' "$install_dir" "$run_dir/$version.tar.gz"
+    tar --hard-dereference -czf "$run_dir/$package_name.tar.gz.tmp" -C "$run_dir" "$package_name"
+    mv -- "$run_dir/$package_name.tar.gz.tmp" "$run_dir/$package_name.tar.gz"
+    printf 'Installed: %s\nArchive: %s\n' "$install_dir" "$run_dir/$package_name.tar.gz"
 }
 
 
 build_run_with_log() {
-    local log_dir=$build_script_dir/../.work/emacs-logs
-    local log_file timestamp
+    local work_root='' reuse=false log_dir log_file timestamp
+    local -a positional=()
 
-    if [[ ${1:-} == --help && $# == 1 ]]; then
-        build_main "$@"
-        return
-    fi
+    while (($#)); do
+        case $1 in
+            --help)
+                printf 'Usage: bash %s [--work-root DIR] [--reuse-build] [options-file]\n' "${0##*/}"
+                return
+                ;;
+            --work-root)
+                [[ -n ${2:-} && $2 != --* ]] || build_fail 'Missing value: --work-root'
+                work_root=$2
+                shift
+                ;;
+            --reuse-build)
+                reuse=true
+                ;;
+            --*)
+                build_fail "Unknown option: $1"
+                ;;
+            *)
+                positional+=("$1")
+                ;;
+        esac
+        shift
+    done
 
+    log_dir=${work_root:-$build_script_dir/../.work}/emacs-logs
     mkdir -p -- "$log_dir"
     timestamp=$(date +%Y%m%d-%H%M%S)
     log_file=$(mktemp -- "$(cd -- "$log_dir" && pwd -P)/build-emacs.$timestamp.XXXXXX.log")
     {
         printf 'Build log: %s\n' "$log_file"
-        build_main "$@"
+        build_main "$work_root" "$reuse" "${positional[@]}"
     } 2>&1 | tee -- "$log_file"
 }
 
