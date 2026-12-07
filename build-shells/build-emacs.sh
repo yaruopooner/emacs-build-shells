@@ -49,6 +49,7 @@ build_install_emacs() (
 
     if [[ $version == emacs-31.1 || $ref == refs/tags/emacs-31.1 ]]; then
         patch --batch --forward --fuzz=0 -p1 < "$build_script_dir/emacs-31.1-ucrt64-dlls.patch"
+        patch --batch --forward --fuzz=0 -p1 < "$build_script_dir/emacs-31.1-lisp-make-errors.patch"
     fi
 
     if [[ -n $EMACS_PATCH_URI ]]; then
@@ -62,6 +63,12 @@ build_install_emacs() (
 
     CC=/ucrt64/bin/gcc PKG_CONFIG=/ucrt64/bin/pkg-config CFLAGS="$ADDITIONAL_CFLAGS" \
         ./configure --prefix="$install_dir" "${ADDITIONAL_CONFIGURE_OPTIONS[@]}"
+
+    # Release archives ship up-to-date .elc files.  For AOT, let make
+    # rebuild them in dependency order, including the preloaded libraries.
+    if [[ $BUILD_FROM == archive ]] && grep -Eq '^NATIVE_COMPILATION_AOT *= *yes$' lisp/Makefile; then
+        find lisp -type f -name '*.elc' -exec touch -t 197001020000 {} +
+    fi
     make "${ADDITIONAL_MAKE_OPTIONS[@]}"
     make install
 )
@@ -235,7 +242,8 @@ build_main() {
 
     # Include the effective options as the trusted config can use environment variables.
     cache_key=$({
-        sha256sum -- "$options_file" "$build_script_dir/emacs-31.1-ucrt64-dlls.patch"
+        sha256sum -- "$options_file" "$build_script_dir/emacs-31.1-ucrt64-dlls.patch" \
+            "$build_script_dir/emacs-31.1-lisp-make-errors.patch"
         declare -f build_acquire_source build_install_emacs build_read_package_name
         declare -p BUILD_FROM EMACS_ARCHIVE_URI EMACS_GIT_REPOSITORY ref EMACS_PATCH_URI EMACS_PATCH_STRIP \
             ADDITIONAL_CFLAGS ADDITIONAL_CONFIGURE_OPTIONS ADDITIONAL_MAKE_OPTIONS
@@ -293,6 +301,7 @@ build_main() {
 
 build_run_with_log() {
     local work_root='' reuse=false log_dir log_file timestamp
+    local started_at=$SECONDS
     local -a positional=()
 
     while (($#)); do
@@ -324,6 +333,7 @@ build_run_with_log() {
     timestamp=$(date +%Y%m%d-%H%M%S)
     log_file=$(mktemp -- "$(cd -- "$log_dir" && pwd -P)/build-emacs.$timestamp.XXXXXX.log")
     {
+        trap 'printf "Elapsed time: %s s\n" "$((SECONDS - started_at))"' EXIT
         printf 'Build log: %s\n' "$log_file"
         build_main "$work_root" "$reuse" "${positional[@]}"
     } 2>&1 | tee -- "$log_file"

@@ -1,6 +1,16 @@
 # AI作業引き継ぎ
 
-最終更新：2026年12月6日（日本時間）
+最終更新：2026年12月7日（日本時間）
+
+- ユーザー環境では -j1、-j2、-j4 の試行で Lisp コンパイルエラーは再現せず。-j1 での再試行手順を README に追記。
+
+- Bash・PowerShell の bootstrap と Emacs ビルドは、ログ生成後の終了時に各処理の所要秒数をログ末尾へ記録する。
+
+- 03:18 のアーカイブ版 AOT ビルドで preloaded 138件を確認。ob-comint.elc の rename 失敗が Emacs 31.1 の Lisp Makefile のループで隠れたため、各子 make の失敗を返すパッチを追加。
+
+- 12月7日のアーカイブ版は AOT=yes でも preloaded が1件だった。アーカイブかつ AOT の場合に、展開済み .elc の時刻を古くして make の再コンパイル対象にする。修正後のフルビルド件数は未確認。
+
+- config/emacs-build.conf で --with-native-compilation=aot を追加。アーカイブ・Git 両方式に適用。
 
 - 配布用 tar.gz は GNU tar の --hard-dereference を使用し、各ハードリンク名に実データを格納する。
 

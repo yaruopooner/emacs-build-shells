@@ -16,6 +16,7 @@ $ErrorActionPreference = 'Stop'
 $script:sRepo = $null
 $script:sEntryPoint = $EntryPoint
 $script:sLogFile = $null
+$script:sElapsedTime = [Diagnostics.Stopwatch]::StartNew()
 $script:sInstall = $null
 $script:sStatusFile = $null
 $script:sRunId = $null
@@ -546,5 +547,9 @@ finally
     if ( $sInstallLock )
     {
         $sInstallLock.Dispose()
+    }
+    if ( $sLogFile )
+    {
+        Log ( "Elapsed time: {0} s" -f [Math]::Floor( $sElapsedTime.Elapsed.TotalSeconds ) )
     }
 }

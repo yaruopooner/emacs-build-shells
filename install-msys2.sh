@@ -3,6 +3,7 @@
 
 # OS-neutral entry. Native platform operations are selected through host adapters.
 set -Eeuo pipefail
+readonly bootstrap_started_at=$SECONDS
 bootstrap_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 readonly bootstrap_root
 
@@ -63,6 +64,9 @@ if [[ $validate_only == true ]]; then
 fi
 
 trap 'bootstrap_error "$?" "$LINENO"' ERR
+trap 'if [[ -n ${bootstrap_log_file:-} ]]; then
+    bootstrap_log "Elapsed time: $((SECONDS - bootstrap_started_at)) s" >&2 || :
+fi' EXIT
 if [[ $print_build_paths == true ]]; then
     bootstrap_main >&2
     printf '%s\n' "$bootstrap_install" "$bootstrap_work"
