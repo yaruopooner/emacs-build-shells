@@ -1,46 +1,54 @@
 
 # Table of Contents
 
-1.  [What's New?](#org93f711f)
-    1.  [2026-12-07（開発中・未リリース）](#org75e605c)
-    2.  [2026-12-05（開発中・未リリース）](#orgde2041c)
-    3.  [2026-12-02（開発中・未リリース）](#orgdbf5319)
-    4.  [2026-11-19（開発中・未リリース）](#org71735a2)
-    5.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#orgcb91105)
-    6.  [2026-11-11](#org4751467)
-    7.  [2022-04-10 was released](#orga2ab040)
-    8.  [2021-04-30 was released](#org2d84b58)
-    9.  [2020-08-26 was released](#orgf2cc2b5)
-    10. [2019-09-18 was released](#org71722c8)
-    11. [2019-05-02 was released](#orgad9c189)
-    12. [2018-06-01 was released](#org33179d8)
-    13. [2017-01-07 was released](#org3f899d9)
-    14. [2016-10-23 was released](#org75a1cfb)
-2.  [全フェーズの実行](#orgc04d0af)
-    1.  [MSYS2 bootstrap](#orgcc67668)
-        1.  [実行](#orgf7ed9ee)
-        2.  [設定と作業フォルダ](#orgab10484)
-        3.  [更新と導入](#orgcda7c5c)
-        4.  [旧設定からの移行](#orgd9ae9b8)
-        5.  [検証](#org6dbab71)
-    2.  [Emacs の取得とビルド](#org246d6d3)
-3.  [ビルド済み Emacs の初期設定](#org6161a97)
+1.  [What's New?](#org01b0ab6)
+    1.  [2026-12-09 was released](#org74588d0)
+    2.  [2026-12-07（開発中・未リリース）](#org84351d8)
+    3.  [2026-12-05（開発中・未リリース）](#org26880ef)
+    4.  [2026-12-02（開発中・未リリース）](#org9ac4f82)
+    5.  [2026-11-19（開発中・未リリース）](#orgb02869e)
+    6.  [2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修](#org00eeea4)
+    7.  [2026-11-11](#org4ae2bd6)
+    8.  [2022-04-10 was released](#org4573d53)
+    9.  [2021-04-30 was released](#org15e8053)
+    10. [2020-08-26 was released](#org81dec38)
+    11. [2019-09-18 was released](#orgc33e4b7)
+    12. [2019-05-02 was released](#org54287f0)
+    13. [2018-06-01 was released](#org0a1608e)
+    14. [2017-01-07 was released](#org181f20b)
+    15. [2016-10-23 was released](#orgc93b7c0)
+2.  [全フェーズの実行](#org1a733ff)
+    1.  [MSYS2 bootstrap](#orgb04760b)
+        1.  [実行](#org33daa52)
+        2.  [設定と作業フォルダ](#org69b9a25)
+        3.  [更新と導入](#org9c5f022)
+        4.  [旧設定からの移行](#orgee42dae)
+        5.  [検証](#org5cb1a6a)
+    2.  [Emacs の取得とビルド](#org2f8a902)
+3.  [ビルド済み Emacs の初期設定](#orgcc21958)
 
 
 
-<a id="org93f711f"></a>
+<a id="org01b0ab6"></a>
 
 # What's New?
 
 
-<a id="org75e605c"></a>
+<a id="org74588d0"></a>
+
+## 2026-12-09 was released
+
+-   Emacs 31.1 ビルド確認
+
+
+<a id="org84351d8"></a>
 
 ## 2026-12-07（開発中・未リリース）
 
 -   Lisp のネイティブコンパイルでエラーが出た場合の再試行手順を追記
 
 
-<a id="orgde2041c"></a>
+<a id="org26880ef"></a>
 
 ## 2026-12-05（開発中・未リリース）
 
@@ -49,7 +57,7 @@
     取得設定は `config/msys2.conf` を使用
 
 
-<a id="orgdbf5319"></a>
+<a id="org9ac4f82"></a>
 
 ## 2026-12-02（開発中・未リリース）
 
@@ -57,7 +65,7 @@
 -   Emacs のビルド設定を `config/emacs-build.conf` に配置
 
 
-<a id="org71735a2"></a>
+<a id="orgb02869e"></a>
 
 ## 2026-11-19（開発中・未リリース）
 
@@ -72,7 +80,7 @@
 -   READMEの過去の修正履歴を復元し、現在の手順と併せて保持
 
 
-<a id="orgcb91105"></a>
+<a id="org00eeea4"></a>
 
 ## 2026-11-12（開発中・未リリース）：MSYS2環境構築部の大改修
 
@@ -90,14 +98,14 @@
     今回の標準経路は環境検証で停止し、Emacsソース・IMEパッチの取得、ビルド、成果物作成には進まない
 
 
-<a id="org4751467"></a>
+<a id="org4ae2bd6"></a>
 
 ## 2026-11-11
 
--   大規模改修に伴いAIコーディングによる補助を導入
+-   大規模改修に伴いAIコーディング補助を導入
 
 
-<a id="orga2ab040"></a>
+<a id="org4573d53"></a>
 
 ## 2022-04-10 was released
 
@@ -105,7 +113,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org2d84b58"></a>
+<a id="org15e8053"></a>
 
 ## 2021-04-30 was released
 
@@ -113,7 +121,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orgf2cc2b5"></a>
+<a id="org81dec38"></a>
 
 ## 2020-08-26 was released
 
@@ -123,7 +131,7 @@
 -   その他必要な微修正
 
 
-<a id="org71722c8"></a>
+<a id="orgc33e4b7"></a>
 
 ## 2019-09-18 was released
 
@@ -131,7 +139,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="orgad9c189"></a>
+<a id="org54287f0"></a>
 
 ## 2019-05-02 was released
 
@@ -140,7 +148,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org33179d8"></a>
+<a id="org0a1608e"></a>
 
 ## 2018-06-01 was released
 
@@ -149,7 +157,7 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org3f899d9"></a>
+<a id="org181f20b"></a>
 
 ## 2017-01-07 was released
 
@@ -157,14 +165,14 @@
 -   ビルドに必要なツールチェインのファイルパスを更新
 
 
-<a id="org75a1cfb"></a>
+<a id="orgc93b7c0"></a>
 
 ## 2016-10-23 was released
 
 -   初回リリース
 
 
-<a id="orgc04d0af"></a>
+<a id="org1a733ff"></a>
 
 # 全フェーズの実行
 
@@ -183,7 +191,7 @@ build-all は、以下の「MSYS2 bootstrap」と「Emacs の取得とビルド�
 各フェーズを個別に実行する場合も、この順に進めてください。  
 
 
-<a id="orgcc67668"></a>
+<a id="orgb04760b"></a>
 
 ## MSYS2 bootstrap
 
@@ -191,7 +199,7 @@ Windows 10/11 x64 用の UCRT64 開発環境を構築します。
 このフェーズでは Emacs ソース・IME パッチの取得、configure、ビルド、インストール、DLL 収集、アーカイブ作成は行いません。  
 
 
-<a id="orgf7ed9ee"></a>
+<a id="org33daa52"></a>
 
 ### 実行
 
@@ -219,7 +227,7 @@ Linuxネイティブの環境構築・aptによる導入は将来の別フェー
 Linux上でWindows用SFXやPowerShellを起動する実装は含めていません。  
 
 
-<a id="orgab10484"></a>
+<a id="org69b9a25"></a>
 
 ### 設定と作業フォルダ
 
@@ -246,13 +254,13 @@ Linux上でWindows用SFXやPowerShellを起動する実装は含めていませ�
 
 <tbody>
 <tr>
-<td class="org-left">WORK_ROOT</td>
-<td class="org-left"><code>.work</code></td>
+<td class="org-left">WORK\_ROOT</td>
+<td class="org-left">`.work`</td>
 </tr>
 
 
 <tr>
-<td class="org-left">MSYS2_ARCHIVE_URL</td>
+<td class="org-left">MSYS2\_ARCHIVE\_URL</td>
 <td class="org-left">公式 GitHub nightly の自己展開型 SFX。</td>
 </tr>
 
@@ -264,13 +272,13 @@ Linux上でWindows用SFXやPowerShellを起動する実装は含めていませ�
 
 
 <tr>
-<td class="org-left">MSYS2_ARCHIVE_FILE</td>
-<td class="org-left"><code>msys2-base-x86_64-latest.sfx.exe</code></td>
+<td class="org-left">MSYS2\_ARCHIVE\_FILE</td>
+<td class="org-left">`msys2-base-x86_64-latest.sfx.exe`</td>
 </tr>
 
 
 <tr>
-<td class="org-left">MSYS2_ARCHIVE_SHA256</td>
+<td class="org-left">MSYS2\_ARCHIVE\_SHA256</td>
 <td class="org-left">空なら警告。</td>
 </tr>
 
@@ -282,26 +290,26 @@ Linux上でWindows用SFXやPowerShellを起動する実装は含めていませ�
 
 
 <tr>
-<td class="org-left">MSYS2_ENVIRONMENT</td>
-<td class="org-left"><code>UCRT64</code> のみ</td>
+<td class="org-left">MSYS2\_ENVIRONMENT</td>
+<td class="org-left">`UCRT64` のみ</td>
 </tr>
 
 
 <tr>
-<td class="org-left">MSYS2_UPDATE_MAX_RESTARTS</td>
-<td class="org-left"><code>4</code> （0〜100）</td>
+<td class="org-left">MSYS2\_UPDATE\_MAX\_RESTARTS</td>
+<td class="org-left">`4` （0〜100）</td>
 </tr>
 
 
 <tr>
-<td class="org-left">DOWNLOAD_CACHE_DIR</td>
-<td class="org-left">省略時は作業ルート配下の <code>downloads</code></td>
+<td class="org-left">DOWNLOAD\_CACHE\_DIR</td>
+<td class="org-left">省略時は作業ルート配下の `downloads`</td>
 </tr>
 
 
 <tr>
-<td class="org-left">MSYS2_INSTALL_DIR</td>
-<td class="org-left">省略時は作業ルート配下の <code>msys64</code></td>
+<td class="org-left">MSYS2\_INSTALL\_DIR</td>
+<td class="org-left">省略時は作業ルート配下の `msys64`</td>
 </tr>
 </tbody>
 </table>
@@ -341,7 +349,7 @@ Bashの設定確認結果に出るパスはPOSIX形式です。
 別パスを使用する場合、その生成物を誤って Git に追加しないようにしてください。  
 
 
-<a id="orgcda7c5c"></a>
+<a id="org9c5f022"></a>
 
 ### 更新と導入
 
@@ -375,13 +383,13 @@ Bashの設定確認結果に出るパスはPOSIX形式です。
 
 <tbody>
 <tr>
-<td class="org-left"><code>MSYS_PACKAGES</code></td>
-<td class="org-left">MSYS 側の作業ツール。 <code>base-devel</code> 、 <code>git</code> 、 <code>patch</code> 、Autoconf、Automake など</td>
+<td class="org-left">`MSYS_PACKAGES`</td>
+<td class="org-left">MSYS 側の作業ツール。 `base-devel` 、 `git` 、 `patch` 、Autoconf、Automake など</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>UCRT64_PACKAGES</code></td>
+<td class="org-left">`UCRT64_PACKAGES`</td>
 <td class="org-left">UCRT64 側のツールチェーンとライブラリ。GCC、pkgconf、libgccjit、Tree-sitter、画像ライブラリなど</td>
 </tr>
 </tbody>
@@ -399,7 +407,7 @@ Emacs の将来の各版・機能のビルド成功は、このフェーズの�
 自動更新・再起動には外側のインストーラーを使用してください。  
 
 
-<a id="orgd9ae9b8"></a>
+<a id="orgee42dae"></a>
 
 ### 旧設定からの移行
 
@@ -416,10 +424,10 @@ Emacs の将来の各版・機能のビルド成功は、このフェーズの�
 
 プロキシは実行環境の設定を使用してください。  
 ログに環境変数全体は出力せず、外部ツール出力中の URL は伏せます。  
-ビルドの起動手順は [Emacs の取得とビルド](#org246d6d3) を参照してください。  
+ビルドの起動手順は [Emacs の取得とビルド](#org2f8a902) を参照してください。  
 
 
-<a id="org6dbab71"></a>
+<a id="org5cb1a6a"></a>
 
 ### 検証
 
@@ -448,7 +456,7 @@ Cygwin固有の実機確認は別ファイルに分離しています。
 ログは `.work/logs/` と MSYS2 内の `var/log/pacman.log` に残ります。  
 
 
-<a id="org246d6d3"></a>
+<a id="org2f8a902"></a>
 
 ## Emacs の取得とビルド
 
@@ -482,68 +490,68 @@ Emacs 31.1 には UCRT64 の Tree-sitter と TIFF の DLL 名を認識する互�
 
 <tbody>
 <tr>
-<td class="org-left"><code>BUILD_FROM</code></td>
-<td class="org-left"><code>repository</code> は Git から取得。 <code>archive</code> は署名付きアーカイブから取得</td>
+<td class="org-left">`BUILD_FROM`</td>
+<td class="org-left">`repository` は Git から取得。 `archive` は署名付きアーカイブから取得</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>EMACS_GIT_REPOSITORY</code></td>
-<td class="org-left">Git の取得元。既定は <code>https://github.com/emacs-mirror/emacs.git</code></td>
+<td class="org-left">`EMACS_GIT_REPOSITORY`</td>
+<td class="org-left">Git の取得元。既定は `https://github.com/emacs-mirror/emacs.git`</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>EMACS_CHECKOUT_TAG</code></td>
-<td class="org-left">Git の取得タグ。既定は <code>emacs-31.1</code></td>
+<td class="org-left">`EMACS_CHECKOUT_TAG`</td>
+<td class="org-left">Git の取得タグ。既定は `emacs-31.1`</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>EMACS_CHECKOUT_BRANCH</code></td>
+<td class="org-left">`EMACS_CHECKOUT_BRANCH`</td>
 <td class="org-left">Git の取得ブランチ。使う場合はタグを空にする</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>EMACS_ARCHIVE_URI</code></td>
+<td class="org-left">`EMACS_ARCHIVE_URI`</td>
 <td class="org-left">アーカイブ方式の HTTPS URL。省略時は GNU 公式の Emacs 31.1 アーカイブ</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>EMACS_PATCH_URI</code></td>
+<td class="org-left">`EMACS_PATCH_URI`</td>
 <td class="org-left">追加パッチの HTTPS URL。省略時は追加パッチなし</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>EMACS_PATCH_STRIP</code></td>
-<td class="org-left"><code>patch -p</code> で除く先頭パス要素の数。省略時は <code>0</code></td>
+<td class="org-left">`EMACS_PATCH_STRIP`</td>
+<td class="org-left">`patch -p` で除く先頭パス要素の数。省略時は `0`</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>BUILD_WORK_DIR</code></td>
-<td class="org-left">ビルド作業先。既定は <code>.work/emacs/</code> 。相対指定は実行時のディレクトリ基準。build-all の作業ルート指定が優先</td>
+<td class="org-left">`BUILD_WORK_DIR`</td>
+<td class="org-left">ビルド作業先。既定は `.work/emacs/` 。相対指定は実行時のディレクトリ基準。build-all の作業ルート指定が優先</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>ADDITIONAL_CFLAGS</code></td>
-<td class="org-left">C コンパイラのフラグ。既定は <code>-O2</code></td>
+<td class="org-left">`ADDITIONAL_CFLAGS`</td>
+<td class="org-left">C コンパイラのフラグ。既定は `-O2`</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>ADDITIONAL_CONFIGURE_OPTIONS</code></td>
-<td class="org-left">configure に渡す Bash 配列。配布設定では <code>--with-native-compilation=aot</code> を追加</td>
+<td class="org-left">`ADDITIONAL_CONFIGURE_OPTIONS`</td>
+<td class="org-left">configure に渡す Bash 配列。配布設定では `--with-native-compilation=aot` を追加</td>
 </tr>
 
 
 <tr>
-<td class="org-left"><code>ADDITIONAL_MAKE_OPTIONS</code></td>
-<td class="org-left">make に渡す Bash 配列。既定は <code>-j4</code></td>
+<td class="org-left">`ADDITIONAL_MAKE_OPTIONS`</td>
+<td class="org-left">make に渡す Bash 配列。既定は `-j4`</td>
 </tr>
 </tbody>
 </table>
@@ -559,7 +567,7 @@ Git 方式ではタグとブランチのいずれか一方を指定してくだ�
 失敗した場合は、冒頭に表示された作業ディレクトリで取得物や `source/config.log` を確認できます。  
 
 
-<a id="org6161a97"></a>
+<a id="orgcc21958"></a>
 
 # ビルド済み Emacs の初期設定
 
