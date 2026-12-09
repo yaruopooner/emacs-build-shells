@@ -1,5 +1,5 @@
 # -*- mode: org ; coding: utf-8-unix -*-
-# last updated : 2026/12/07.21:16:12
+# last updated : 2026/12/09.16:37:53
 
 #+TITLE:     Emacs Build Shells
 #+AUTHOR:    yaruopooner
@@ -8,6 +8,9 @@
 
 
 * What's New?
+** 2026-12-09 was released
+   - Emacs 31.1 ビルド確認
+
 ** 2026-12-07（開発中・未リリース）
    - Lisp のネイティブコンパイルでエラーが出た場合の再試行手順を追記
 
