@@ -1,0 +1,23 @@
+--- a/lisp/Makefile.in
++++ b/lisp/Makefile.in
+@@ -376,5 +376,5 @@
+ 	  $(MAKE) compile-targets		     \
+ 		  NATIVE_DISABLED=$(NATIVE_SKIP_NONDUMP) \
+-		  TARGETS="$$chunk";		     \
++		  TARGETS="$$chunk" || exit $$?;		     \
+ 	done
+ 
+@@ -388,5 +388,5 @@
+ 	  $(MAKE) compile-targets		     \
+ 		  NATIVE_DISABLED=$(NATIVE_SKIP_NONDUMP) \
+-		  TARGETS="$$chunk";		     \
++		  TARGETS="$$chunk" || exit $$?;		     \
+ 	done
+ 
+@@ -470,5 +470,5 @@
+ 	while read chunk; do			     \
+ 	  $(MAKE) compile-eln-targets		     \
+-	      TARGETS="$$chunk" ELNDONE="$(ELNDONE)"; \
++	      TARGETS="$$chunk" ELNDONE="$(ELNDONE)" || exit $$?; \
+ 	done
+ 

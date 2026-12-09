@@ -1,426 +1,343 @@
-# -*- mode: shell-script ; coding: utf-8-unix -*-
-#! /bin/sh
+#!/usr/bin/env bash
+# -*- mode: sh; sh-shell: bash; coding: utf-8-unix -*-
+
+set -Eeuo pipefail
+
+build_script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+readonly build_script_dir
 
 
-# git config --global http.proxy ${http_proxy}
-# git config --global https.proxy ${https_proxy}
-# git config --global url."https://".insteadOf git://
-# git config --global core.ignorecase false
-# git config --global core.autocrlf false
-# export GIT_TRACE_PACKET=1
-# export GIT_TRACE=1
-# export GIT_CURL_VERBOSE=1
-
-
-echo -e "\n---- ${0} : begin ----\n"
-
-
-# environment detection 
-if [ "${MSYSTEM}" = "MINGW64" ]; then
-    declare -r TARGET_PLATFORM=64
-elif [ "${MSYSTEM}" = "MINGW32" ]; then
-    declare -r TARGET_PLATFORM=32
-elif [ -z "${MSYSTEM}" ]; then
-    echo "not detected MinGW."
-    echo "please launch from MinGW64/32 shell."
+build_fail() {
+    printf 'build-emacs: %s\n' "$*" >&2
     exit 1
-fi
-echo "detected MSYS : ${MSYSTEM}"
+}
 
 
+build_download_file() {
+    local uri=$1 destination=$2
 
-# preset vars
-# BUILD_FROM=repository
-BUILD_FROM=archive
-EMACS_GIT_REPOSITORY="https://github.com/emacs-mirror/emacs.git"
-EMACS_CHECKOUT_TAG=""
-EMACS_CHECKOUT_BRANCH=""
-EMACS_ARCHIVE_URI="http://ftp.gnu.org/gnu/emacs/emacs-25.1.tar.xz"
-EMACS_PATCH_URI="http://cha.la.coocan.jp/files/emacs-25.1-windows-ime-simple.patch"
-ADDITIONAL_CFLAGS='-Ofast -march=native -mtune=native -static'
-ADDITIONAL_CONFIGURE_OPTIONS=( --without-imagemagick --without-dbus --with-modules --without-compress-install )
-ADDITIONAL_MAKE_OPTIONS=( bootstrap )
-SO_BASE_LIST=(
-    libgcc_s_seh-1.dll  # GCC(x86_64)
-    libgcc_s_dw2-1.dll  # GCC(x86)
-    libgnutls-30.dll    # GnuTLS
-    libxml2-2.dll       # LIBXML2
-    libXpm-noX4.dll     # XPM
-    libgif-7.dll        # GIF
-    libjpeg-8.dll       # JPEG
-    libpng16-16.dll     # PNG
-    librsvg-2-2.dll     # SVG
-    libtiff-5.dll       # TIFF
+    curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+        --output "$destination" -- "$uri"
+}
+
+
+build_acquire_source() {
+    local ref=$1
+
+    if [[ $BUILD_FROM == archive ]]; then
+        build_download_file "$EMACS_ARCHIVE_URI" "$run_dir/source.tar"
+        build_download_file "${EMACS_ARCHIVE_URI}.sig" "$run_dir/source.tar.sig"
+        build_download_file 'https://ftp.gnu.org/gnu/gnu-keyring.gpg' "$run_dir/gnu-keyring.gpg"
+
+        mkdir -- "$run_dir/gnupg"
+        gpgv --homedir "$run_dir/gnupg" --keyring "$run_dir/gnu-keyring.gpg" \
+            "$run_dir/source.tar.sig" "$run_dir/source.tar"
+        mkdir -- "$source_dir"
+        tar -xf "$run_dir/source.tar" --strip-components=1 -C "$source_dir"
+    else
+        git init --quiet "$source_dir"
+        git -C "$source_dir" config core.autocrlf false
+        git -C "$source_dir" fetch --no-tags --depth=1 -- "$EMACS_GIT_REPOSITORY" "$ref"
+        git -C "$source_dir" checkout --quiet --detach FETCH_HEAD
+        git -C "$source_dir" rev-parse HEAD
+    fi
+}
+
+
+build_install_emacs() (
+    cd -- "$source_dir"
+
+    if [[ $version == emacs-31.1 || $ref == refs/tags/emacs-31.1 ]]; then
+        patch --batch --forward --fuzz=0 -p1 < "$build_script_dir/emacs-31.1-ucrt64-dlls.patch"
+        patch --batch --forward --fuzz=0 -p1 < "$build_script_dir/emacs-31.1-lisp-make-errors.patch"
+    fi
+
+    if [[ -n $EMACS_PATCH_URI ]]; then
+        build_download_file "$EMACS_PATCH_URI" "$run_dir/emacs.patch"
+        patch --batch --forward -p"$EMACS_PATCH_STRIP" < "$run_dir/emacs.patch"
+    fi
+
+    if [[ $BUILD_FROM == repository || -n $EMACS_PATCH_URI || ! -f configure ]]; then
+        ./autogen.sh
+    fi
+
+    CC=/ucrt64/bin/gcc PKG_CONFIG=/ucrt64/bin/pkg-config CFLAGS="$ADDITIONAL_CFLAGS" \
+        ./configure --prefix="$install_dir" "${ADDITIONAL_CONFIGURE_OPTIONS[@]}"
+
+    # Release archives ship up-to-date .elc files.  For AOT, let make
+    # rebuild them in dependency order, including the preloaded libraries.
+    if [[ $BUILD_FROM == archive ]] && grep -Eq '^NATIVE_COMPILATION_AOT *= *yes$' lisp/Makefile; then
+        find lisp -type f -name '*.elc' -exec touch -t 197001020000 {} +
+    fi
+    make "${ADDITIONAL_MAKE_OPTIONS[@]}"
+    make install
 )
 
 
-# overwrite vars load
-declare -r BUILD_EMACS_OPTIONS_FILE="build-emacs.options"
+build_copy_dlls() {
+    local bin=$install_dir/bin
+    local dll
+    local -a files=()
 
-if [ -e "./${BUILD_EMACS_OPTIONS_FILE}" ]; then
-    . "./${BUILD_EMACS_OPTIONS_FILE}"
-fi
+    build_copy_imported_dlls "$bin" "$bin"/*.exe "$bin"/*.dll
+    build_write_dynamic_library_alist "$run_dir/dynamic-library-alist.txt"
 
-
-
-declare -r EMACS_ARCHIVE_NAME=$( basename "${EMACS_ARCHIVE_URI}" )
-declare -r EMACS_ARCHIVE_SIG_URI="${EMACS_ARCHIVE_URI}.sig"
-declare -r EMACS_ARCHIVE_SIG_NAME=$( basename "${EMACS_ARCHIVE_SIG_URI}" )
-declare -r GNU_KEYRING_URI="http://ftp.gnu.org/gnu/gnu-keyring.gpg"
-declare -r GNU_KEYRING_NAME=$( basename "${GNU_KEYRING_URI}" )
-
-if [ "${BUILD_FROM}" = archive ]; then
-    declare -r EMACS_VERSION_NAME=$( echo "${EMACS_ARCHIVE_NAME}" | sed -r "s/(emacs-[0-9]+\.[0-9]+).*/\1/" )
-    declare -r EMACS_SOURCE_DIR_NAME="${EMACS_VERSION_NAME}"
-elif [ "${BUILD_FROM}" = repository ]; then
-    declare -r EMACS_VERSION_NAME=$( [ -n "${EMACS_CHECKOUT_TAG}" ] && echo "${EMACS_CHECKOUT_TAG}" || echo "${EMACS_CHECKOUT_BRANCH}" )
-    declare -r EMACS_SOURCE_DIR_NAME="emacs"
-else
-    echo -e "\n--- initialize : unsupported type ${BUILD_FROM}"
-    exit 1
-fi
-
-declare -r EMACS_PATCH_NAME=$( basename "${EMACS_PATCH_URI}" )
-
-declare -r PARENT_PATH=$( cd $(dirname ${0}) && pwd )
-declare -r EMACS_EXPORT_PATH="${PARENT_PATH}/build/${TARGET_PLATFORM}/${EMACS_VERSION_NAME}"
-
-
-# download from official archive
-function download_archive()
-{
-    echo -e "\n--- download_archive : begin ---\n"
-
-    # download from web
-    wget --timestamping "${EMACS_ARCHIVE_URI}"
-    wget --timestamping "${EMACS_ARCHIVE_SIG_URI}"
-    wget --timestamping "${GNU_KEYRING_URI}"
-
-    # echo "${EMACS_ARCHIVE_NAME}"
-    # echo "${EMACS_ARCHIVE_SIG_NAME}"
-    # echo "${GNU_KEYRING_NAME}"
-    
-    if $( [ -e "${EMACS_ARCHIVE_NAME}" ] && [ -e "${EMACS_ARCHIVE_SIG_NAME}" ] && [ -e "${GNU_KEYRING_NAME}" ] ); then
-        local readonly SIGNATURE_INVALID=$( gpg --verify --keyring "./${GNU_KEYRING_NAME}" "${EMACS_ARCHIVE_SIG_NAME}" )
-
-        if [ ${SIGNATURE_INVALID} ]; then
-            echo "invalid signature : ${GNU_KEYRING_NAME} : ${EMACS_ARCHIVE_SIG_NAME}"
-            exit 1
+    while IFS= read -r dll; do
+        [[ $dll =~ ^[[:alnum:]_.+-]+\.dll$ ]] || build_fail "Invalid DLL name: $dll"
+        if [[ -f /ucrt64/bin/$dll && ! -e $bin/$dll ]]; then
+            cp -- "/ucrt64/bin/$dll" "$bin/"
+            printf 'Copied DLL (dynamic-library-alist): %s -> %s\n' "/ucrt64/bin/$dll" "$bin/$dll"
+            files+=("$bin/$dll")
         fi
-    else
-        echo "file not found : ${EMACS_ARCHIVE_NAME}, ${EMACS_ARCHIVE_SIG_NAME}, ${GNU_KEYRING_NAME}"
-        exit 1
-    fi
+    done < "$run_dir/dynamic-library-alist.txt"
 
-    # expand archive
-    if $( [ -e "${EMACS_ARCHIVE_NAME}" ] && [ ! -d "${EMACS_VERSION_NAME}" ] ); then
-        echo -e "\n--- download_archive : expand archive ---\n"
-        tar -xvf "${EMACS_ARCHIVE_NAME}"
-    fi
-
-    echo -e "\n--- download_archive : end ---\n"
-}
-
-    
-# download from git repository
-function download_repository()
-{
-    echo -e "\n--- download_repository : begin ---\n"
-
-    # curl --proxy "${http_proxy}"
-    if [ ! -d "${EMACS_SOURCE_DIR_NAME}" ]; then
-        local CMD_ARGS=("clone" "--config" "core.autocrlf=false" "--config" "core.eol=lf" "${EMACS_GIT_REPOSITORY}")
-
-        echo "====clone detail===="
-        echo "repository   : ${EMACS_SOURCE_DIR_NAME}"
-        echo "url          : ${EMACS_GIT_REPOSITORY}"
-        echo "command      : git ${CMD_ARGS[@]}"
-
-        git ${CMD_ARGS[@]}
-    else
-        pushd "${EMACS_SOURCE_DIR_NAME}"
-
-        echo "====fetch===="
-
-        git fetch
-        git fetch --tags
-
-        popd
-    fi
-
-    pushd "${EMACS_SOURCE_DIR_NAME}"
-
-    # update & checkout build version
-    git stash
-    git status --untracked-file=all --ignored
-    git clean -fX
-
-    local BRANCH_NAME=""
-    local START_POINT=""
-
-    if [ -n "${EMACS_CHECKOUT_TAG}" ]; then
-        # tag
-        BRANCH_NAME=${EMACS_CHECKOUT_TAG}
-        START_POINT="refs/tags/${EMACS_CHECKOUT_TAG}"
-    elif [ -n "${EMACS_CHECKOUT_BRANCH}" ]; then
-        # branch
-        BRANCH_NAME=${EMACS_CHECKOUT_BRANCH}
-        START_POINT="origin/${EMACS_CHECKOUT_BRANCH}"
-    fi
-
-    # check input
-    if [ -z "${BRANCH_NAME}" ]; then
-        echo -e "\n--- download_repository : tag name is empty : ${EMACS_CHECKOUT_TAG} or branch name is empty : ${EMACS_CHECKOUT_BRANCH}"
-        exit 1
-    fi
-
-    # branch checkout
-    local CMD_ARGS=("checkout" "--force" "-B" "${BRANCH_NAME}" "${START_POINT}")
-
-    echo "====checkout tag or branch===="
-    echo "start-point  : ${START_POINT}"
-    echo "command      : git ${CMD_ARGS[@]}"
-
-    git ${CMD_ARGS[@]}
-
-    # git cmd success or fail
-    local readonly RESULT=$?
-
-    if [ ${RESULT} -ne 0 ]; then
-        echo -e "\n--- download_repository : checkout faild ---\n"
-        exit 1
-    fi
-
-    popd
-
-    echo -e "\n--- download_repository : end ---\n"
+    build_copy_imported_dlls "$bin" "${files[@]}"
 }
 
 
-# download patch
-function download_patch()
-{
-    echo -e "\n--- download_patch : begin ---\n"
+build_copy_imported_dlls() {
+    local bin=$1 file dll imports index=0
+    shift
+    local -a files=("$@")
 
-    # download from web
-    wget --timestamping "${EMACS_PATCH_URI}"
-
-    echo -e "\n--- download_patch : end ---\n"
-}
-
-
-# download
-function download()
-{
-    if [ "${BUILD_FROM}" = archive ]; then
-        download_archive
-    elif [ "${BUILD_FROM}" = repository ]; then
-        download_repository
-    else
-        echo -e "\n--- download : unsupported type ${BUILD_FROM}"
-        exit 1
-    fi
-
-    download_patch
-}
-
-
-# cleanup ( use necessary old Makefile before ./configure  )
-function cleanup()
-{
-    echo -e "\n--- cleanup : begin ---\n"
-
-    if [ -e "Makefile" ]; then
-        make clean
-        make bootstrap-clean
-        # make uninstall
-    fi
-
-    if [ -d "${EMACS_EXPORT_PATH}" ]; then
-        rm -rf "${EMACS_EXPORT_PATH}"
-    fi
-
-    echo -e "\n--- cleanup : end ---\n"
-}
-
-
-# patch
-function apply_patch()
-{
-    echo -e "\n--- apply_patch : begin ---\n"
-
-    if [ -e "../${EMACS_PATCH_NAME}" ]; then
-        patch -N -b -p0 < "../${EMACS_PATCH_NAME}"
-        local readonly RESULT=$?
-
-        if [ ${RESULT} -eq 0 ]; then
-            echo -e "\n--- apply_patch : applied ---\n"
-            autoconf
-        elif [ ${RESULT} -eq 1 ]; then
-            echo -e "\n--- apply_patch : already applied ---\n"
+    while ((index < ${#files[@]})); do
+        file=${files[index]}
+        index=$((index + 1))
+        if [[ ! -f $file ]]; then
+            continue
         fi
+
+        imports=$(/ucrt64/bin/objdump -p "$file" | awk '/DLL Name:/ { print $3 }')
+        while IFS= read -r dll; do
+            if [[ $dll =~ ^[[:alnum:]_.+-]+\.[dD][lL][lL]$ && -f /ucrt64/bin/$dll && ! -e $bin/$dll ]]; then
+                cp -- "/ucrt64/bin/$dll" "$bin/"
+                printf 'Copied DLL (PE import of %s): %s -> %s\n' "$file" "/ucrt64/bin/$dll" "$bin/$dll"
+                files+=("$bin/$dll")
+            fi
+        done <<< "$imports"
+    done
+}
+
+
+# Windows版emacs.exeは標準出力へ書き込むときに、LFがCRLFに変換される
+# なので出力結果を利用する場合はCR削除が必要
+build_write_dynamic_library_alist() {
+    local destination=$1
+
+    PATH=/usr/bin "$install_dir/bin/emacs.exe" --batch -Q --eval '
+        (progn
+          (unless (and (boundp (quote dynamic-library-alist)) dynamic-library-alist)
+            (error "Emacs did not initialize dynamic-library-alist"))
+          (dolist (entry dynamic-library-alist)
+            (dolist (dll (cdr entry))
+              (princ dll)
+              (terpri))))' | sed 's/\r$//' > "$destination.tmp"
+    mv -- "$destination.tmp" "$destination"
+}
+
+
+build_copy_gccjit_toolchain() (
+    local destination=$1 manifest=$run_dir/gccjit-files.txt file
+    local -a files
+
+    cd -- /ucrt64
+    bash "$build_script_dir/list-gccjit-files.sh" > "$manifest"
+    mapfile -t files < "$manifest"
+    ((${#files[@]})) || build_fail 'The JIT file list is empty.'
+    mkdir -p -- "$destination"
+    for file in "${files[@]}"; do
+        cp --parents -- "$file" "$destination/"
+        printf 'Copied gccjit file: %s -> %s\n' "/ucrt64/$file" "$destination/$file"
+    done
+)
+
+
+build_read_package_name() {
+    local source=$1 release
+
+    if [[ $BUILD_FROM == archive ]]; then
+        printf '%s\n' "$version"
+        return
     fi
 
-    echo -e "\n--- apply_patch : end ---\n"
+    release=$(sed -n 's/^AC_INIT(\[GNU Emacs\], *\[\([^]]*\)\].*/\1/p' "$source/configure.ac")
+    [[ $release =~ ^[0-9]+([.][0-9]+)+([[:alnum:].+-]*)$ ]] || build_fail "Invalid Emacs version in $source/configure.ac"
+    printf 'emacs-%s\n' "$release"
 }
 
 
-function revert_patch()
-{
-    echo -e "\n--- revert_patch : begin ---\n"
+build_main() {
+    local work_root=$1 reuse=$2 options_file cache_key marker latest= changed= remote_head
+    local BUILD_FROM=archive
+    local EMACS_ARCHIVE_URI=https://ftp.gnu.org/gnu/emacs/emacs-31.1.tar.xz
+    local EMACS_GIT_REPOSITORY=https://github.com/emacs-mirror/emacs.git
+    local EMACS_CHECKOUT_TAG= EMACS_CHECKOUT_BRANCH= EMACS_PATCH_URI= EMACS_PATCH_STRIP=0
+    local ADDITIONAL_CFLAGS=-O2
+    local -a ADDITIONAL_CONFIGURE_OPTIONS=(--without-dbus --without-compress-install)
+    local -a ADDITIONAL_MAKE_OPTIONS=(-j4)
+    local BUILD_WORK_DIR=$build_script_dir/../.work/emacs
+    local version ref= run_dir source_dir install_dir tool timestamp
+    local -a tools=(make tar curl awk sed)
 
-    if [ -e "../${EMACS_PATCH_NAME}" ]; then
-        patch -R -b -p0 < "../${EMACS_PATCH_NAME}"
-        local readonly RESULT=$?
+    shift 2
+    (( $# <= 1 )) || build_fail 'Expected at most one options file. See --help.'
+    options_file=${1:-$build_script_dir/../config/emacs-build.conf}
+    [[ ${MSYSTEM:-} == UCRT64 && ${MINGW_PREFIX:-} == /ucrt64 && ${MINGW_PACKAGE_PREFIX:-} == mingw-w64-ucrt-x86_64 ]] ||
+        build_fail 'Run after bootstrap in an MSYS2 UCRT64 login shell.'
+    [[ $(command -v gcc) == /ucrt64/bin/gcc && $(command -v pkg-config) == /ucrt64/bin/pkg-config &&
+        $(gcc -dumpmachine) == x86_64-w64-mingw32 && -x /ucrt64/bin/objdump ]] ||
+        build_fail 'UCRT64 GCC, pkg-config and binutils are required.'
 
-        if [ ${RESULT} -eq 0 ]; then
-            echo -e "\n--- revert_patch : applied ---\n"
-        elif [ ${RESULT} -eq 1 ]; then
-            echo -e "\n--- revert_patch : already applied ---\n"
-        fi
+    # The options file is trusted Bash, the same format as the legacy file.
+    [[ -f $options_file ]] || build_fail "Options file not found: $options_file"
+    source "$(realpath -- "$options_file")"
+    if [[ -n $work_root ]]; then
+        BUILD_WORK_DIR=$work_root/emacs
     fi
 
-    echo -e "\n--- revert_patch : end ---\n"
-}
-
-
-
-# configure generation and execution
-function execute_configure()
-{
-    echo -e "\n--- execute_configure : begin ---\n"
-
-    # 'autogen.sh' generates 'configure' and other files
-    ./autogen.sh
-    echo -e "\n--- execute_configure : generated configure ---\n"
-
-    # if [ ! -e "configure" ]; then
-    #     ./autogen.sh
-    #     echo -e "\n--- configure : generated ---\n"
-    # else
-    #     echo -e "\n--- configure : already exist ---\n"
-    # fi
-
-    # 64/32bit
-    PKG_CONFIG_PATH="/mingw${TARGET_PLATFORM}/lib/pkgconfig" CFLAGS="${ADDITIONAL_CFLAGS}" ./configure --prefix="${EMACS_EXPORT_PATH}" "${ADDITIONAL_CONFIGURE_OPTIONS[@]}"
-    echo -e "\n--- execute_configure : generated makefile ---\n"
-
-    echo -e "\n--- execute_configure : end ---\n"
-}
-
-
-function build()
-{
-    echo -e "\n--- build : begin ---\n"
-
-    make "${ADDITIONAL_MAKE_OPTIONS[@]}"
-    make install
-
-    echo -e "\n--- build : end ---\n"
-}
-
-
-declare -r EMACS_BINARY_EXPORT_PATH="${EMACS_EXPORT_PATH}/bin"
-declare -r SO_EXPORT_PATH="${EMACS_BINARY_EXPORT_PATH}"
-declare -r SO_IMPORT_PATH="/mingw${TARGET_PLATFORM}/bin"
-
-
-
-function search_executable_files()
-{
-    local readonly  SEARCH_PATH="${1}"
-    local readonly  TMP_ARRAY=( $( find "${SEARCH_PATH}" -type f -regex ".*\.exe$" -printf "%f\n" ) )
-
-    echo "${TMP_ARRAY[@]}"
-}
-
-function search_dependent_files()
-{
-    local readonly  SEARCH_PATH="${1}"
-    eval local readonly  PARENT_FILES=( '${'"${2}"'[@]}' )
-    local TMP_ARRAY=()
-    local FILE
-
-    for FILE in "${PARENT_FILES[@]}"; do
-        local readonly FILE_PATH="${SEARCH_PATH}/${FILE}"
-
-        if [ -e "${FILE_PATH}" ]; then
-            TMP_ARRAY+=( $( ldd "${FILE_PATH}" | grep --text "${SO_IMPORT_PATH}" | sed -r "s/^\s*(\S+) => .*$/\1/") )
-        fi
+    case $BUILD_FROM in
+        archive)
+            version=${EMACS_ARCHIVE_URI##*/}
+            [[ $version =~ ^(emacs-[[:alnum:]][[:alnum:].+-]*)\.tar\.(xz|gz|bz2)$ ]] ||
+                build_fail 'Expected an emacs-<version>.tar.xz, .tar.gz or .tar.bz2 URL.'
+            version=${BASH_REMATCH[1]}
+            tools+=(gpgv)
+            ;;
+        repository)
+            if [[ -n $EMACS_CHECKOUT_TAG && -z $EMACS_CHECKOUT_BRANCH ]]; then
+                ref=refs/tags/$EMACS_CHECKOUT_TAG
+            elif [[ -n $EMACS_CHECKOUT_BRANCH && -z $EMACS_CHECKOUT_TAG ]]; then
+                ref=refs/heads/$EMACS_CHECKOUT_BRANCH
+            else
+                build_fail 'Specify exactly one Git tag or branch.'
+            fi
+            git check-ref-format "$ref" || build_fail "Invalid Git ref: $ref"
+            version=emacs-git
+            tools+=(git autoconf)
+            ;;
+        *)
+            build_fail "Unsupported source type: $BUILD_FROM"
+            ;;
+    esac
+    if [[ $version == emacs-31.1 || $ref == refs/tags/emacs-31.1 ]]; then
+        tools+=(patch)
+    fi
+    if [[ -n $EMACS_PATCH_URI ]]; then
+        [[ $EMACS_PATCH_STRIP =~ ^[0-9]+$ ]] || build_fail 'EMACS_PATCH_STRIP must be a nonnegative integer.'
+        tools+=(patch autoconf)
+    fi
+    for tool in "${tools[@]}"; do
+        command -v "$tool" >/dev/null || build_fail "Missing command: $tool"
     done
 
-    echo "${TMP_ARRAY[@]}"
-}
+    [[ -n $BUILD_WORK_DIR ]] || build_fail 'BUILD_WORK_DIR must not be empty.'
+    mkdir -p -- "$BUILD_WORK_DIR"
+    timestamp=$(date +%Y%m%d-%H%M%S)
+    run_dir=$(mktemp -d "$(cd -- "$BUILD_WORK_DIR" && pwd -P)/$version.$timestamp.XXXXXX")
+    source_dir=$run_dir/source
+    local package_name
+    install_dir=
+    printf 'Build directory: %s\n' "$run_dir"
+    trap 'printf "build-emacs: command failed at line %s (exit %s)\n" "$LINENO" "$?" >&2' ERR
 
-
-function install_shared_objects()
-{
-    echo -e "\n--- install_shared_objects : begin ---\n"
-
-
-    # glob dependency shared object
-    local readonly EXECUTABLE_FILES=( $( search_executable_files "${EMACS_BINARY_EXPORT_PATH}" ) )
-    local SO_DEPENDENT_LIST=()
-
-    SO_DEPENDENT_LIST+=( $( search_dependent_files "${EMACS_BINARY_EXPORT_PATH}" "EXECUTABLE_FILES" ) )
-    SO_DEPENDENT_LIST+=( $( search_dependent_files "${SO_IMPORT_PATH}" "SO_BASE_LIST" ) )
-
-    local readonly SO_IMPORT_LIST=( $( printf "%s\n" "${SO_BASE_LIST[@]}" "${SO_DEPENDENT_LIST[@]}" | sort | uniq ) )
-    local SO
-
-    # printf "%s\n" "${SO_IMPORT_LIST[@]}"
-    # echo "number of files : ${#SO_IMPORT_LIST[@]}"
-
-    echo " copy : ${SO_IMPORT_PATH} ==> ${SO_EXPORT_PATH}"
-    for SO in "${SO_IMPORT_LIST[@]}"; do
-        local readonly SO_PATH="${SO_IMPORT_PATH}/${SO}"
-
-        if [ -e "${SO_PATH}" ]; then
-            cp -up "${SO_PATH}" "${SO_EXPORT_PATH}"
-            echo "  ${SO}"
-        # else
-        #     echo -e "\n--- install_shared_objects : ${SO_PATH} not found ---\n"
+    # Include the effective options as the trusted config can use environment variables.
+    cache_key=$({
+        sha256sum -- "$options_file" "$build_script_dir/emacs-31.1-ucrt64-dlls.patch" \
+            "$build_script_dir/emacs-31.1-lisp-make-errors.patch"
+        declare -f build_acquire_source build_install_emacs build_read_package_name
+        declare -p BUILD_FROM EMACS_ARCHIVE_URI EMACS_GIT_REPOSITORY ref EMACS_PATCH_URI EMACS_PATCH_STRIP \
+            ADDITIONAL_CFLAGS ADDITIONAL_CONFIGURE_OPTIONS ADDITIONAL_MAKE_OPTIONS
+        gcc -dumpfullversion
+    } | sha256sum)
+    if [[ $reuse == true ]]; then
+        for marker in "$BUILD_WORK_DIR"/"$version".*/build-cache.key; do
+            if [[ -f $marker && $(<"$marker") == "$cache_key" && ( -z $latest || $marker -nt $latest ) ]]; then
+                latest=$marker
+            fi
+        done
+        if [[ -n $latest ]]; then
+            local cached_dir=${latest%/*}
+            if [[ -d $cached_dir/source && -f $cached_dir/install-cache/bin/emacs.exe ]]; then
+                # ビルド済みで、source内に前回作成したbuild-cache.keyより新しいファイルがあればビルド後に更新されたとみなす
+                changed=$(find "$cached_dir/source" -newer "$latest" -print -quit)
+                if [[ -z $changed && $BUILD_FROM == repository ]]; then
+                    remote_head=$(git ls-remote --exit-code -- "$EMACS_GIT_REPOSITORY" "$ref" "${ref}^{}")
+                    remote_head=$(awk 'END {print $1}' <<< "$remote_head")
+                    if [[ $remote_head != "$(git -C "$cached_dir/source" rev-parse HEAD)" ]]; then
+                        changed=$ref
+                    fi
+                fi
+                if [[ -z $changed ]]; then
+                    printf 'Reusing installed build: %s\n' "$cached_dir"
+                    package_name=$(build_read_package_name "$cached_dir/source")
+                    install_dir=$run_dir/$package_name
+                    cp -a -- "$cached_dir/install-cache" "$install_dir"
+                else
+                    printf 'Cached source changed: %s (building from configured source)\n' "$changed"
+                fi
+            fi
         fi
+    fi
+    if [[ ! -d $install_dir ]]; then
+        build_acquire_source "$ref"
+        package_name=$(build_read_package_name "$source_dir")
+        install_dir=$run_dir/$package_name
+        build_install_emacs
+        [[ -f $install_dir/bin/emacs.exe ]] || build_fail 'Installed emacs.exe was not found.'
+        cp -a -- "$install_dir" "$run_dir/install-cache"
+        printf '%s\n' "$cache_key" > "$run_dir/build-cache.key.tmp"
+        mv -- "$run_dir/build-cache.key.tmp" "$run_dir/build-cache.key"
+    fi
+    [[ -f $install_dir/bin/emacs.exe ]] || build_fail 'Installed emacs.exe was not found.'
+    build_copy_dlls
+    build_copy_gccjit_toolchain "$install_dir/gccjit/ucrt64"
+    PATH=/usr/bin "$install_dir/bin/emacs.exe" --batch -Q --eval '(princ emacs-version)'
+    printf '\n'
+    tar --hard-dereference -czf "$run_dir/$package_name.tar.gz.tmp" -C "$run_dir" "$package_name"
+    mv -- "$run_dir/$package_name.tar.gz.tmp" "$run_dir/$package_name.tar.gz"
+    printf 'Installed: %s\nArchive: %s\n' "$install_dir" "$run_dir/$package_name.tar.gz"
+}
+
+
+build_run_with_log() {
+    local work_root='' reuse=false log_dir log_file timestamp
+    local started_at=$SECONDS
+    local -a positional=()
+
+    while (($#)); do
+        case $1 in
+            --help)
+                printf 'Usage: bash %s [--work-root DIR] [--reuse-build] [options-file]\n' "${0##*/}"
+                return
+                ;;
+            --work-root)
+                [[ -n ${2:-} && $2 != --* ]] || build_fail 'Missing value: --work-root'
+                work_root=$2
+                shift
+                ;;
+            --reuse-build)
+                reuse=true
+                ;;
+            --*)
+                build_fail "Unknown option: $1"
+                ;;
+            *)
+                positional+=("$1")
+                ;;
+        esac
+        shift
     done
-    
-    echo -e "\n--- install_shared_objects : end ---\n"
+
+    log_dir=${work_root:-$build_script_dir/../.work}/emacs-logs
+    mkdir -p -- "$log_dir"
+    timestamp=$(date +%Y%m%d-%H%M%S)
+    log_file=$(mktemp -- "$(cd -- "$log_dir" && pwd -P)/build-emacs.$timestamp.XXXXXX.log")
+    {
+        trap 'printf "Elapsed time: %s s\n" "$((SECONDS - started_at))"' EXIT
+        printf 'Build log: %s\n' "$log_file"
+        build_main "$work_root" "$reuse" "${positional[@]}"
+    } 2>&1 | tee -- "$log_file"
 }
 
 
-function archive()
-{
-    echo -e "\n--- archive : begin ---\n"
-
-    local readonly ARCHIVE_DATE=$( date +%Y-%m%d-%H%M )
-    local readonly ARCHIVE_FILE_PATH="${EMACS_EXPORT_PATH}/../${EMACS_VERSION_NAME}-${ARCHIVE_DATE}.tar.gz"
-
-    set -x
-    tar --directory "${EMACS_EXPORT_PATH}/.." -zcf "${ARCHIVE_FILE_PATH}" "./${EMACS_VERSION_NAME}"
-    set +x
-
-    echo -e "\n--- archive : end ---\n"
-}
-
-
-
-
-echo "${EMACS_SOURCE_DIR_NAME}"
-
-
-download
-
-pushd "${EMACS_SOURCE_DIR_NAME}"
-
-cleanup
-apply_patch
-execute_configure
-build
-install_shared_objects
-revert_patch
-
-popd
-
-archive
-
-echo -e "\n---- ${0} : end ----\n"
-
+build_run_with_log "$@"

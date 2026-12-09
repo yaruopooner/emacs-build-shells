@@ -1,0 +1,101 @@
+# -*- mode: org ; coding: utf-8-unix -*-
+# last updated : 2026/12/01.22:27:08
+
+#+TITLE: 環境構築テストの単体実行方法
+#+LANGUAGE: ja
+#+OPTIONS: ^:nil
+
+* 実行場所と生成物
+
+  以下のコマンドは、リポジトリルートをカレントディレクトリにして実行します。
+  パスに空白がある場合は引用符で囲んでください。
+
+  テストの生成物は =.work/= 配下へ保存されます。
+  通常の環境構築時に、これらのテストが自動実行されることはありません。
+
+* 引数なしのテスト
+
+  次の4本は引数不要です。実際のダウンロード・パッケージ更新は行いません。
+
+** PowerShell側
+
+   Windows PowerShell 5.1から実行します。
+
+   #+begin_src powershell
+     powershell.exe -NoProfile -File tests/bootstrap-config.ps1
+     powershell.exe -NoProfile -File tests/bootstrap-restarts.ps1
+   #+end_src
+
+   - =bootstrap-config.ps1= ：設定解析、引数優先順位、不正値、管理外ディレクトリ、SHA不一致、排他制御を確認します。
+   - =bootstrap-restarts.ps1= ：更新処理を模擬し、再起動判定、回数上限、異常終了、古い状態の拒否を確認します。
+
+** Bash側
+
+   Cygwin Bashから実行します。
+
+   #+begin_src bash
+     bash tests/bootstrap-shell.sh
+     bash tests/bootstrap-worker.sh
+   #+end_src
+
+   - =bootstrap-shell.sh= ：設定解析、取得・展開制御、SHA、状態、再起動判定などを模擬処理で確認します。
+   - =bootstrap-worker.sh= ：模擬pacmanを使い、MSYS2ワーカーの各段階と失敗処理を確認します。
+
+* 文字コードテスト
+
+  =bootstrap-encoding.ps1= は、日本語出力、UTF-8ログ、終了コード、文字コード設定の復元を確認します。
+  Windows PowerShell 5.1から実行します。
+
+  #+begin_src powershell
+    powershell.exe -NoProfile -File tests/bootstrap-encoding.ps1 `
+        -BashPath ".work.sh/msys64/usr/bin/bash.exe"
+  #+end_src
+
+  | 引数      | 内容                            |
+  |-----------+---------------------------------|
+  | -BashPath | 構築済みMSYS2のbash.exeへのパス |
+
+  =-BashPath= は必須です。同じディレクトリの =cygpath.exe= も使用します。
+  実際のダウンロード・パッケージ更新は行いません。
+  例のパスは、実際に存在する構築済み環境へ置き換えてください。
+
+* Cygwinアダプターテスト
+
+  =bootstrap-cygwin.sh= は、SFX展開、空白入りパス、日本語出力、終了コードを確認します。
+  Cygwin Bashから、位置引数を2つ指定します。
+
+  #+begin_src bash
+    bash tests/bootstrap-cygwin.sh \
+        ".work.sh/msys64" \
+        ".work.sh/downloads/msys2-base-x86_64-latest.sfx.exe"
+  #+end_src
+
+  | 引数    | 内容                                |
+  |---------+-------------------------------------|
+  | 第1引数 | 初期化済みMSYS2のルートディレクトリ |
+  | 第2引数 | 取得済みの公式SFXファイル           |
+
+  指定したMSYS2は、ほかのプロセスで使用していない状態にしてください。
+  SFXは別のテスト領域へ展開します。ダウンロード・パッケージ更新は行いません。
+
+* 実際のコア更新・再起動テスト
+
+  =bootstrap-cygwin-core.sh= は、実際のコア更新、シェル終了、再起動、完全更新を確認します。
+  Cygwin Bashから、位置引数を1つ指定します。
+
+  #+begin_src bash
+    bash tests/bootstrap-cygwin-core.sh \
+        "/path/to/msys2-base-x86_64-旧版.sfx.exe"
+  #+end_src
+
+  | 引数    | 内容                                              |
+  |---------+---------------------------------------------------|
+  | 第1引数 | コア更新が発生する、取得済みの古い公式SFXファイル |
+
+  このテストはネットワーク接続と実際のパッケージ更新を伴います。
+  独立したテスト環境を作成し、その環境だけを更新します。
+  テスト環境内のミラーは公式配布元を直接参照する設定になります。
+
+  新しいSFXでコア更新が発生しなかった場合は、再起動を検証できないため失敗します。
+  以前の検証では2026年3月22日版を使用しています。
+  Emacsソース取得やビルドは行いません。

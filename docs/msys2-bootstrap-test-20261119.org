@@ -1,0 +1,66 @@
+# -*- mode: org ; coding: utf-8-unix -*-
+# last updated : 2026/12/01.22:27:08
+
+#+TITLE: Bash入口分離後の実行テスト結果（2026年11月19日）
+#+LANGUAGE: ja
+#+OPTIONS: ^:nil
+
+  対象ブランチ： =codex/modernize-msys2-bootstrap= 。Windows上のCygwinで、最新コードを実行して確認しました。既存の利用環境は削除せず、新規構築には  =.work/verification-1795076503679/fresh=  を使用しています。
+
+* テスト中に見つかった不具合と修正
+
+  新規ダウンロードからの実行で、既存環境の再実行だけでは検出できなかった2件を見つけました。
+
+  1. *Windows標準curlの誤選択*：Cygwin版curlがない場合、PATH上のWindows標準curlを選んでいました。POSIX形式の保存先を扱えず、終了コード23で失敗しました。Cygwinアダプターが  =/usr/bin/curl= ・ =/usr/bin/wget=  を明示し、今回の環境ではCygwin版wgetを選ぶよう修正しました。共通処理にはWindowsパス変換を追加していません。
+  2. *SFXの実行権限不足*：wgetで保存したSFXに実行権限がなく、展開時にPermission deniedとなりました。アーカイブ検証後、Cygwin専用の展開処理で必要な実行権限を付与するよう修正しました。
+
+  ダウンローダー選択と、実行権限を外したSFXからの展開を回帰テストに追加しました。初回の失敗ログも消さずに残しています。
+
+* 結果
+
+  | 項目                                             | 結果                                                                                                                                 |
+  |--------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------|
+  | 全Bashスクリプトの  =bash -n=                    | 合格                                                                                                                                 |
+  | 改修対象・関連テスト・パッケージ設定のShellCheck | 合格                                                                                                                                 |
+  | =git diff --check=                               | 合格                                                                                                                                 |
+  | 共通処理のオフラインテスト                       | 合格：設定解析、不正値、コード非実行、Linux判定、取得コマンド指定、SHA不一致、管理外ディレクトリ、再利用、状態、再起動上限・異常終了 |
+  | MSYS2ワーカーのオフラインテスト                  | 合格：更新、パッケージ、失敗停止、UTF-8ロケール、旧入口の安全な停止                                                                  |
+  | Cygwinアダプター実機テスト                       | 合格：実行権限のないSFX、空白入りパス、日本語の標準出力・標準エラー、終了コード0・7                                                  |
+  | 新規取得からの構築                               | 修正後に合格：配布物取得、展開、初回起動、完全更新、ビルド依存パッケージ導入、UCRT64検証まで終了コード0                              |
+  | 日本語ロケールでの再実行                         | 合格：終了コード0、日本語のUTF-8ログ、パッケージ再インストールなし                                                                   |
+  | 実際のコア更新・Shell終了・再起動                | 合格：旧版公式SFXを独立環境へ展開し、再起動1回後に完全更新・更新対象なしを確認                                                       |
+  | PowerShell側の既存オフラインテスト               | 合格：設定15ケース、SHA不一致、排他制御、状態と再起動制御                                                                            |
+
+  失敗系の回帰テスト中に表示されるERRORは、想定どおりに拒否されることを確認するための出力です。各テスト全体の終了コードは0です。
+
+  新規構築は既定の公式配布URLとMSYS2の標準ミラー設定を使用し、ミラーの差替えやパッケージの手動キャッシュ補充は行っていません。SHA-256未指定の警告は仕様どおりです。パッケージの署名検証は有効なままです。
+
+  コア更新テストでは旧版環境だけ公式配布元を直接参照するミラー設定にしています。新規構築テスト側や既存利用環境のミラー設定には影響しません。
+
+* 実行コマンドと証跡
+
+  パスはリポジトリルート基準です。
+
+  #+begin_src bash
+    bash tests/bootstrap-shell.sh
+    bash tests/bootstrap-worker.sh
+    bash tests/bootstrap-cygwin.sh .work.sh/msys64 .work.sh/downloads/msys2-base-x86_64-latest.sfx.exe
+    bash tests/bootstrap-cygwin-core.sh .work.back/core-live/base-20260322.sfx.exe
+    bash install-msys2.sh --work-root .work/verification-1795076503679/fresh
+    LC_ALL=ja_JP.SJIS bash install-msys2.sh --work-root .work/verification-1795076503679/fresh
+  #+end_src
+
+  - 新規構築成功： =.work/verification-1795076503679/fresh/logs/run.ceN1XmNp.log= （17時28分15秒に成功）
+  - 新規構築の最終状態： =.work/verification-1795076503679/fresh/state/run.ceN1XmNp/status= 、状態  =validated=
+  - 再実行： =.work/verification-1795076503679/fresh/logs/run.27ltX4aS.log=
+  - 再実行時のpacman差分： =.work/verification-1795076503679/repeat-pacman.delta=
+  - コア更新・再起動： =.work/cygwin-core.PRQjlMac/core.log= （17時25分25秒に完全更新を確認）
+  - 展開・日本語出力・終了コード： =.work/cygwin-test.4Yg5YU3G/adapter.log=
+
+* 検証範囲の限界
+
+  Ubuntu実機での実行は未確認です。Linux判定時の設定確認と、通常実行を変更なしで停止する動作は模擬テストで確認しました。Ubuntuネイティブの環境構築は今回の実装対象に含めていません。
+
+  PowerShell入口による新規構築全体は、今回再実行していません。PowerShell側は既存のオフライン回帰テストを確認しています。
+
+  Emacsソース・IMEパッチの取得、Emacsビルド、コミット、マージ、pushは行っていません。
