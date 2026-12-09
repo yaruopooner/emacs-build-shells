@@ -2,6 +2,14 @@
 
 最終更新：2026年12月7日（日本時間）
 
+- README に `config/msys2-packages.conf` の2配列と `config/emacs-build.conf` の設定項目を表で追加。既定の Emacs ソース取得方法を現行設定の Git タグに合わせ、Org から Markdown を再生成した。
+
+- README の「全フェーズの実行」配下に bootstrap とビルドを移動し、独立した初期設定節へ既定のネイティブコンパイルと `early-init.el` の設定例を記載。Org から Markdown を再生成した。
+
+- README は一括実行を先に紹介し、続けて MSYS2 bootstrap と Emacs ビルドの個別手順を説明する構成へ変更した。Org 正本から Markdown を再生成済み。
+
+- README の本文を句点ごとに改行し、Org から Markdown を再生成した。
+
 - ユーザー環境では -j1、-j2、-j4 の試行で Lisp コンパイルエラーは再現せず。-j1 での再試行手順を README に追記。
 
 - Bash・PowerShell の bootstrap と Emacs ビルドは、ログ生成後の終了時に各処理の所要秒数をログ末尾へ記録する。
