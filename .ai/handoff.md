@@ -1,6 +1,10 @@
 # AI作業引き継ぎ
 
-最終更新：2026年12月7日（日本時間）
+最終更新：2026年12月11日（日本時間）
+
+- install-msys2.ps1 と build-all.ps1 に -Help を追加。Windows PowerShell で存在しない設定ファイルと未作成の作業先を渡し、両入口ともヘルプを表示して終了コード 0、作業先未作成を確認。
+
+- 全フェーズの PowerShell 入口で解決済み作業ルートをビルドへ渡し、PowerShell の展開先検査と Bash の先頭ゼロ付き再起動上限を修正。空白入りパスと CLI 上書きで設定確認および代替ビルド子の引数が両入口で一致した。フルビルドは未実施。
 
 - README に `config/msys2-packages.conf` の2配列と `config/emacs-build.conf` の設定項目を表で追加。既定の Emacs ソース取得方法を現行設定の Git タグに合わせ、Org から Markdown を再生成した。
 
