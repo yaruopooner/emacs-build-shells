@@ -102,6 +102,8 @@ bootstrap_read_config() {
     [[ ${bootstrap_settings[MSYS2_ENVIRONMENT]} == UCRT64 ]] || { bootstrap_fail 'Only UCRT64 is supported'; return 1; }
 
     value=${bootstrap_settings[MSYS2_UPDATE_MAX_RESTARTS]}
+    value=${value#"${value%%[!0]*}"}
+    value=${value:-0}
     if [[ ! $value =~ ^[0-9]{1,3}$ ]] || ((10#$value > 100)); then
         bootstrap_fail 'Restart limit must be 0..100'; return 1
     fi

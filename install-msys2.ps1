@@ -6,8 +6,34 @@ param(
     [string]$WorkRoot,
     [ValidateSet('PowerShell','Cygwin')][string]$EntryPoint = 'PowerShell',
     [switch]$ValidateConfig,
-    [ref]$InstallDirResult
+    [ref]$InstallDirResult,
+    [ref]$WorkRootResult,
+    [switch]$Help
 )
+
+$script:sHelp = $Help
+if ( $sHelp )
+{
+    Write-Output @'
+Usage: .\install-msys2.ps1 [-ConfigFile FILE] [-WorkRoot DIR] [-ValidateConfig] [-Help]
+Set up and validate the MSYS2 UCRT64 environment.
+
+Options:
+  -ConfigFile FILE    Read settings from FILE (default: config/msys2.conf).
+  -WorkRoot DIR       Override WORK_ROOT from the configuration file.
+  -ValidateConfig     Print the resolved configuration without setting up MSYS2.
+  -Help               Show this help and exit.
+  -EntryPoint NAME    Set the log label (PowerShell or Cygwin; default: PowerShell).
+  -InstallDirResult   Internal [ref] output for the validated installation directory.
+  -WorkRootResult     Internal [ref] output for the resolved work root.
+
+Examples:
+  .\install-msys2.ps1
+  .\install-msys2.ps1 -ConfigFile 'config/local.conf' -WorkRoot '.work/custom work'
+  .\install-msys2.ps1 -ValidateConfig
+'@
+    exit 0
+}
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -37,6 +63,8 @@ $script:sWork = $null
 $script:sCache = $null
 $script:sValidateConfig = $ValidateConfig
 $script:sInstallDirResult = $InstallDirResult
+$script:sWorkRootResult = $WorkRootResult
+$script:sInstallPrefix = $null
 $script:sDir = $null
 $script:sOld = $null
 $script:sMarker = $null
@@ -131,7 +159,7 @@ function Log( [string]$message )
 function Assert-Idle
 {
     $processes = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
-        $_.ExecutablePath -and $_.ExecutablePath.StartsWith( $sInstall + '\', [StringComparison]::OrdinalIgnoreCase )
+        $_.ExecutablePath -and $_.ExecutablePath.StartsWith( $sInstallPrefix, [StringComparison]::OrdinalIgnoreCase )
     })
 
     if ( $processes.Count )
@@ -339,7 +367,8 @@ try
     {
         throw 'Work root must be a dedicated directory'
     }
-    if ( $sInstall -eq $sWork -or $sInstall -eq $sRepo -or $sCache -eq $sInstall -or $sWork.StartsWith( $sInstall + '\', [StringComparison]::OrdinalIgnoreCase ) -or $sCache.StartsWith( $sInstall + '\', [StringComparison]::OrdinalIgnoreCase ) )
+    $script:sInstallPrefix = $sInstall.TrimEnd( '\' ) + '\'
+    if ( $sInstall -eq [IO.Path]::GetPathRoot( $sInstall ) -or $sRepo.StartsWith( $sInstallPrefix, [StringComparison]::OrdinalIgnoreCase ) -or $sInstall -eq $sWork -or $sInstall -eq $sRepo -or $sCache -eq $sInstall -or $sWork.StartsWith( $sInstallPrefix, [StringComparison]::OrdinalIgnoreCase ) -or $sCache.StartsWith( $sInstallPrefix, [StringComparison]::OrdinalIgnoreCase ) )
     {
         throw 'Overlapping installation/work/cache paths'
     }
@@ -522,6 +551,10 @@ try
     if ( $null -ne $sInstallDirResult )
     {
         $sInstallDirResult.Value = $sInstall
+    }
+    if ( $null -ne $sWorkRootResult )
+    {
+        $sWorkRootResult.Value = $sWork
     }
 }
 catch
